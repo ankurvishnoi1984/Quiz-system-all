@@ -1,3 +1,10 @@
+import {
+  DEFAULT_LOCALE,
+  formatDateOnlyForDisplay,
+  formatTimeOnlyForDisplay,
+  normalizeLocale,
+} from './userLocale'
+
 /** Normalize API time (HH:mm or HH:mm:ss) for `<input type="time">`. */
 export function toTimeInputValue(time) {
   if (!time) return ''
@@ -10,36 +17,35 @@ export function toDateInputValue(date) {
   return String(date).slice(0, 10)
 }
 
-export function formatScheduledDateForDisplay(date) {
-  if (!date) return null
-  const parsed = new Date(`${String(date).slice(0, 10)}T12:00:00`)
-  if (Number.isNaN(parsed.getTime())) return null
-  return parsed.toLocaleDateString(undefined, {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
+/**
+ * @param {string | null | undefined} date
+ * @param {{ locale?: string } | string} [localeOrOptions]
+ */
+export function formatScheduledDateForDisplay(date, localeOrOptions) {
+  const locale =
+    typeof localeOrOptions === 'string'
+      ? localeOrOptions
+      : localeOrOptions?.locale || DEFAULT_LOCALE
+  return formatDateOnlyForDisplay(date, { locale: normalizeLocale(locale) })
 }
 
-export function formatScheduledTimeForDisplay(time) {
-  if (!time) return null
-  const [hours, minutes] = String(time).slice(0, 5).split(':')
-  const parsed = new Date()
-  parsed.setHours(Number(hours), Number(minutes), 0, 0)
-  if (Number.isNaN(parsed.getTime())) return null
-  return parsed.toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  })
+/**
+ * @param {string | null | undefined} time
+ * @param {{ locale?: string } | string} [localeOrOptions]
+ */
+export function formatScheduledTimeForDisplay(time, localeOrOptions) {
+  const locale =
+    typeof localeOrOptions === 'string'
+      ? localeOrOptions
+      : localeOrOptions?.locale || DEFAULT_LOCALE
+  return formatTimeOnlyForDisplay(time, { locale: normalizeLocale(locale) })
 }
 
-export function formatScheduledSessionForDisplay(date, time) {
+export function formatScheduledSessionForDisplay(date, time, localeOrOptions) {
   if (!date && !time) return null
 
-  const dateLabel = formatScheduledDateForDisplay(date)
-  const timeLabel = formatScheduledTimeForDisplay(time)
+  const dateLabel = formatScheduledDateForDisplay(date, localeOrOptions)
+  const timeLabel = formatScheduledTimeForDisplay(time, localeOrOptions)
 
   if (dateLabel && timeLabel) return `${dateLabel} at ${timeLabel}`
   if (dateLabel) return dateLabel

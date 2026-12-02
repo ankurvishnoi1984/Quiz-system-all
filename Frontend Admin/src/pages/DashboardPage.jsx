@@ -682,6 +682,7 @@ function DashboardPage() {
       autoEndEnabled: Boolean(editSession.auto_end_enabled),
       autoEndDate: toDateInputValue(editSession.auto_end_date),
       autoEndTime: toTimeInputValue(editSession.auto_end_time),
+      timezone: editSession.timezone || undefined,
       logoUrl: editSession.logo_url || '',
       sessionLogoPlacement: editSession.session_logo_placement || 'both',
       waitingScreenImageUrl: editSession.waiting_screen_image_url || '',

@@ -1,9 +1,5 @@
 import ExcelJS from 'exceljs'
-
-function formatDateTime(value) {
-  if (!value) return '—'
-  return new Date(value).toLocaleString()
-}
+import { formatExcelDateTime, DEFAULT_LOCALE, DEFAULT_TIMEZONE } from './userLocale'
 
 function styleHeaderRow(sheet, rowNumber, columnCount) {
   const row = sheet.getRow(rowNumber)
@@ -29,11 +25,15 @@ function formatCorrect(value) {
   return value ? 'Yes' : 'No'
 }
 
-export async function exportPerQuestionBreakdownExcel(report) {
+export async function exportPerQuestionBreakdownExcel(
+  report,
+  { locale = DEFAULT_LOCALE, timezone = DEFAULT_TIMEZONE } = {},
+) {
   if (!report?.session) {
     throw new Error('Report data is missing')
   }
 
+  const formatDateTime = (value) => formatExcelDateTime(value, { locale, timezone })
   const workbook = new ExcelJS.Workbook()
   workbook.creator = 'Quiz System'
   workbook.created = new Date()

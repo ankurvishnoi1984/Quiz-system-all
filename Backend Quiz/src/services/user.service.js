@@ -64,7 +64,10 @@ function buildUserPayload(user, extras = {}) {
     plan_id: user.plan_id || null,
     plan,
     plan_expires_at: planExpiresAt,
-    plan_expired: isPlanExpired(planExpiresAt, { isFree: Boolean(plan?.is_free) }),
+    plan_expired: isPlanExpired(planExpiresAt, {
+      isFree: Boolean(plan?.is_free),
+      timezone: user.timezone
+    }),
     extra_participants: Math.max(0, Number(user.extra_participants || 0)),
     extra_questions: Math.max(0, Number(user.extra_questions || 0)),
     extra_team_members: Math.max(0, Number(user.extra_team_members || 0)),
@@ -191,17 +194,33 @@ async function createUserByAdmin(input, adminUser) {
         planExpiresAt: input.plan_expires_at
       });
   const password_hash = await bcrypt.hash(input.password, 10);
+  const clientId =
+    needsClientOnUser(scope) && input.client_id ? Number(input.client_id) : null;
+  let inheritedLocale = null;
+  let inheritedTimezone = null;
+  if (clientId) {
+    const clientDefaults = await Client.findByPk(clientId, {
+      attributes: ["default_locale", "default_timezone"]
+    });
+    if (clientDefaults) {
+      const { normalizeLocale, normalizeTimezone } = require("../utils/userLocale");
+      inheritedLocale = normalizeLocale(clientDefaults.default_locale);
+      inheritedTimezone = normalizeTimezone(clientDefaults.default_timezone);
+    }
+  }
   const user = await User.create({
     full_name: String(input.full_name).trim(),
     email: normalizedEmail,
     password_hash,
     role: assignedRole.slug,
-    client_id: needsClientOnUser(scope) && input.client_id ? Number(input.client_id) : null,
+    client_id: clientId,
     dept_id: needsDepartmentOnUser(scope) && input.dept_id ? Number(input.dept_id) : null,
     plan_id: planId,
     plan_expires_at: planExpiresAt,
     email_verified_at: new Date(),
-    must_change_password: false
+    must_change_password: false,
+    ...(inheritedLocale ? { locale: inheritedLocale } : {}),
+    ...(inheritedTimezone ? { timezone: inheritedTimezone } : {})
   });
 
   if (planId) {

@@ -7,8 +7,16 @@ const {
   Question,
   QuestionOption,
   Response,
-  Participant
+  Participant,
+  Session,
+  User
 } = require("../models");
+const {
+  formatDateTimeInZone,
+  DEFAULT_LOCALE,
+  DEFAULT_TIMEZONE
+} = require("../utils/userLocale");
+const { resolveSessionTimezone } = require("../utils/sessionDateTime");
 
 function getEffectiveQuestionType(question) {
   if (!question) return "";
@@ -38,9 +46,32 @@ function joinTypeContactFields(joinType) {
   };
 }
 
-function formatDateTime(value) {
+function formatDateTime(value, { locale, timezone } = {}) {
   if (!value) return "—";
-  return new Date(value).toLocaleString();
+  return (
+    formatDateTimeInZone(value, {
+      locale: locale || DEFAULT_LOCALE,
+      timezone: timezone || DEFAULT_TIMEZONE
+    }) || "—"
+  );
+}
+
+async function resolveReportLocaleContext(sessionId) {
+  const session = await Session.findByPk(sessionId, {
+    attributes: ["session_id", "timezone", "host_id"],
+    include: [
+      {
+        model: User,
+        attributes: ["user_id", "locale", "timezone"],
+        required: false
+      }
+    ]
+  });
+  const host = session?.User || null;
+  return {
+    locale: host?.locale || DEFAULT_LOCALE,
+    timezone: resolveSessionTimezone(session, host?.timezone || DEFAULT_TIMEZONE)
+  };
 }
 
 function formatQuizSubmitTimeParticipant(responseTimeMs) {
@@ -350,10 +381,11 @@ function buildEmojiSummaryRows({ sessionMeta, questions, responses }) {
  */
 async function buildCombinedSessionReportExcel(sessionId) {
   const numericId = Number(sessionId);
-  const [[summaryReport, participantsReport], { questions, responses }] =
+  const [[summaryReport, participantsReport], { questions, responses }, localeCtx] =
     await Promise.all([
       getSessionReports(numericId),
-      loadQuestionsAndResponses(numericId)
+      loadQuestionsAndResponses(numericId),
+      resolveReportLocaleContext(numericId)
     ]);
 
   if (!summaryReport?.session) {
@@ -430,7 +462,7 @@ async function buildCombinedSessionReportExcel(sessionId) {
     ["Session title", summaryReport.session.title],
     ["Host", summaryReport.session.host_name],
     ["Department", summaryReport.session.department_name],
-    ["Date", formatDateTime(summaryReport.session.date)],
+    ["Date", formatDateTime(summaryReport.session.date, localeCtx)],
     ["Duration", summaryReport.session.duration_label],
     ["Status", summaryReport.session.status],
     ["Total joined", summaryReport.summary.total_joined],

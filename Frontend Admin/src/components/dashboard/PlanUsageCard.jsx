@@ -1,25 +1,29 @@
 import { Link } from 'react-router-dom'
 import { useAuthStore } from '../../store/authStore'
+import { useUserLocale } from '../../hooks/useUserLocale'
+import { formatPlanExpiryForDisplay } from '../../utils/userLocale'
 import { buildPlanRenewHref, canSelfServePlanChange, isPlanExpiringSoon } from './PlanExpiredNotice'
 
 function formatCount(value) {
   return Number(value || 0).toLocaleString()
 }
 
-function formatExpiryLabel(usage) {
-  if (usage?.plan_expired) return `Expired ${usage.plan_expires_at || ''}`.trim()
+function formatExpiryLabel(usage, locale) {
+  const expiryDate = formatPlanExpiryForDisplay(usage?.plan_expires_at, { locale })
+  if (usage?.plan_expired) return `Expired ${expiryDate || ''}`.trim()
   const days = usage?.days_until_expiry
   if (days != null && days >= 0 && days <= 7) {
     if (days === 0) return `Expires today`
     if (days === 1) return `Expires in 1 day`
     return `Expires in ${days} days`
   }
-  if (usage?.plan_expires_at) return `Expires ${usage.plan_expires_at}`
+  if (expiryDate) return `Expires ${expiryDate}`
   return null
 }
 
 export function PlanUsageCard({ usage, compact = false }) {
   const email = useAuthStore((state) => state.user?.email)
+  const { locale } = useUserLocale()
   if (!usage) return null
 
   const unrestricted = Boolean(usage.unrestricted)
@@ -52,7 +56,7 @@ export function PlanUsageCard({ usage, compact = false }) {
     expired && usage.assigned_plan?.name
       ? `${usage.assigned_plan.name} (expired)`
       : usage.plan?.name || 'No plan assigned'
-  const expiryLabel = formatExpiryLabel(usage)
+  const expiryLabel = formatExpiryLabel(usage, locale)
 
   const statusClass = expired
     ? 'border-amber-200 bg-amber-50'

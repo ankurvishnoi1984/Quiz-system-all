@@ -43,5 +43,6 @@ router.post(
 );
 router.post("/change-password", authMiddleware, authController.changePassword);
 router.patch("/hints-completed", authMiddleware, authController.hintsCompleted);
+router.patch("/preferences", authMiddleware, authController.updatePreferences);
 
 module.exports = router;

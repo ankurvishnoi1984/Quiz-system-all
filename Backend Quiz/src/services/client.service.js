@@ -9,6 +9,12 @@ const {
   getSubAdminAccess,
   getAllowedDeptIds
 } = require("../config/user-rights");
+const {
+  normalizeLocale,
+  normalizeTimezone,
+  DEFAULT_LOCALE,
+  DEFAULT_TIMEZONE
+} = require("../utils/userLocale");
 
 async function createClient(input) {
   const existing = await Client.findOne({ where: { slug: input.slug } });
@@ -30,6 +36,8 @@ async function createClient(input) {
     subscription_tier: input.subscription_tier || "standard",
     max_participants_per_session: input.max_participants_per_session || 500,
     features_enabled: input.features_enabled || {},
+    default_locale: normalizeLocale(input.default_locale || DEFAULT_LOCALE),
+    default_timezone: normalizeTimezone(input.default_timezone || DEFAULT_TIMEZONE),
     is_active: input.is_active ?? true
   });
 

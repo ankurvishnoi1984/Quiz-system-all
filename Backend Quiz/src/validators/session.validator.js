@@ -184,7 +184,9 @@ function validateAutoEndFields(payload, { requireFuture = true } = {}) {
   if (errors.length) return errors;
 
   const { buildSessionDateTime, buildScheduledStartAt } = require("../utils/sessionDateTime");
-  const endAt = buildSessionDateTime(payload.auto_end_date, payload.auto_end_time);
+  const { normalizeTimezone, DEFAULT_TIMEZONE } = require("../utils/userLocale");
+  const timezone = normalizeTimezone(payload?.timezone || DEFAULT_TIMEZONE);
+  const endAt = buildSessionDateTime(payload.auto_end_date, payload.auto_end_time, timezone);
   if (!endAt || Number.isNaN(endAt.getTime())) {
     errors.push("auto end date and time must be valid");
     return errors;
@@ -195,7 +197,7 @@ function validateAutoEndFields(payload, { requireFuture = true } = {}) {
     errors.push("automatic end must be scheduled in the future");
   }
 
-  const startAt = buildScheduledStartAt(payload);
+  const startAt = buildScheduledStartAt({ ...payload, timezone }, timezone);
   if (startAt && !Number.isNaN(startAt.getTime()) && endAt.getTime() <= startAt.getTime()) {
     errors.push("automatic end must be after the planned session start");
   }
@@ -639,6 +641,8 @@ function validateUpdateSessionPayload(payload) {
     "auto_end_enabled",
     "auto_end_date",
     "auto_end_time",
+    // timezone may be injected for auto-end validation; not persisted on update
+    "timezone",
     "logo_url",
     "session_logo_placement",
     "waiting_screen_image_url",

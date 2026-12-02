@@ -82,14 +82,18 @@ async function listByDepartment(req, res) {
 
 async function createForDepartment(req, res) {
   try {
-    const errors = validateCreateSessionPayload(req.body);
+    const payload = {
+      ...req.body,
+      timezone: req.body?.timezone || req.user?.timezone
+    };
+    const errors = validateCreateSessionPayload(payload);
     if (errors.length > 0) {
       return errorResponse(res, "Validation failed", 400, errors);
     }
 
     const session = await createSession({
       deptId: Number(req.params.deptId),
-      input: req.body,
+      input: payload,
       user: req.user
     });
     return successResponse(res, { session }, "Session created successfully", 201);
@@ -157,14 +161,21 @@ async function listQuestionAssignments(req, res) {
 
 async function update(req, res) {
   try {
-    const errors = validateUpdateSessionPayload(req.body);
+    const existing = await Session.findByPk(Number(req.params.sessionId), {
+      attributes: ["session_id", "timezone"]
+    });
+    const payload = {
+      ...req.body,
+      timezone: req.body?.timezone || existing?.timezone || req.user?.timezone
+    };
+    const errors = validateUpdateSessionPayload(payload);
     if (errors.length > 0) {
       return errorResponse(res, "Validation failed", 400, errors);
     }
 
     const session = await updateSession({
       sessionId: Number(req.params.sessionId),
-      input: req.body,
+      input: payload,
       user: req.user
     });
     if (session.session_code) {

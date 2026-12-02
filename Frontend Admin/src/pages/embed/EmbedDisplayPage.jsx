@@ -1,6 +1,7 @@
 import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { getPresentViewSessionApi } from '../../services/presentViewApi'
+import { useUserLocale } from '../../hooks/useUserLocale'
 import { formatScheduledSessionForDisplay } from '../../utils/sessionSchedule'
 import { resolveSessionLogoUrl } from '../../utils/sessionLogo'
 import PresentModePage from '../present-mode/PresentModePage'
@@ -29,9 +30,11 @@ function EmbedMessage({ title, body, tone = 'muted' }) {
 }
 
 function EmbedWaitingScreen({ session }) {
+  const { locale } = useUserLocale()
   const scheduledLabel = formatScheduledSessionForDisplay(
     session?.scheduled_date,
     session?.scheduled_time,
+    { locale },
   )
 
   return (

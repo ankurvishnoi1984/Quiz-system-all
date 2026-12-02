@@ -15,6 +15,7 @@ import { getDepartmentReportApi } from '../services/analyticsApi'
 import { exportDepartmentAnalyticsExcel } from '../utils/departmentAnalyticsExcelExport'
 import { useShell } from '../context/ShellContext'
 import { useAuthStore } from '../store/authStore'
+import { useUserLocale } from '../hooks/useUserLocale'
 import { CHART_TOOLTIP_STYLE } from '../utils/chartColors'
 
 function formatInputDate(date) {
@@ -65,6 +66,7 @@ const SORT_KEYS = {
 
 function DepartmentAnalyticsPage() {
   const accessToken = useAuthStore((s) => s.accessToken)
+  const { locale, timezone } = useUserLocale()
   const { department, departmentId, departments } = useShell()
   const departmentLabel =
     department ||
@@ -145,7 +147,7 @@ function DepartmentAnalyticsPage() {
           from: appliedRange.from,
           to: appliedRange.to,
         }))
-      await exportDepartmentAnalyticsExcel(data)
+      await exportDepartmentAnalyticsExcel(data, { locale, timezone })
     } catch (error) {
       window.alert(error?.message || 'Export failed')
     } finally {

@@ -36,6 +36,12 @@ const {
   isFirebaseAuthConfigured,
   verifyFirebaseIdToken
 } = require("../config/firebase-admin");
+const {
+  normalizeLocale,
+  normalizeTimezone,
+  isValidTimeZone,
+  LOCALES
+} = require("../utils/userLocale");
 
 const FORGOT_PASSWORD_SUCCESS_MESSAGE =
   "Reset credentials have been sent to your email. Please check your inbox.";
@@ -74,6 +80,8 @@ function buildUserPayload(user) {
     terms_accepted_at: user.terms_accepted_at || null,
     marketing_opt_in: Boolean(user.marketing_opt_in),
     marketing_opt_in_at: user.marketing_opt_in_at || null,
+    locale: user.locale || "en-US",
+    timezone: user.timezone || "Asia/Kolkata",
     rights: getEffectiveRights(user),
     rights_overrides: Array.isArray(user.rights_overrides) ? user.rights_overrides : null,
     sub_admin_access: user.sub_admin_access || null,
@@ -651,6 +659,45 @@ async function setHintsCompleted(userId, completed) {
   return { user: buildUserPayload(user) };
 }
 
+async function updateUserPreferences(userId, input = {}) {
+  const user = await User.findByPk(userId);
+  if (!user || !user.is_active) {
+    const error = new Error("User not found or inactive");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  if (input.locale !== undefined) {
+    const locale = String(input.locale || "").trim();
+    const rawLower = locale.toLowerCase().replace("_", "-");
+    const ok =
+      rawLower === "en-us" ||
+      rawLower === "en" ||
+      rawLower === "en-gb" ||
+      rawLower === "en-uk" ||
+      LOCALES.includes(locale);
+    if (!ok) {
+      const error = new Error(`locale must be one of: ${LOCALES.join(", ")}`);
+      error.statusCode = 400;
+      throw error;
+    }
+    user.locale = normalizeLocale(locale);
+  }
+
+  if (input.timezone !== undefined) {
+    const tz = String(input.timezone || "").trim();
+    if (!isValidTimeZone(tz)) {
+      const error = new Error("timezone must be a valid IANA time zone");
+      error.statusCode = 400;
+      throw error;
+    }
+    user.timezone = normalizeTimezone(tz);
+  }
+
+  await user.save();
+  return { user: buildUserPayload(user) };
+}
+
 async function verifyTeamMemberEmail(token) {
   let decoded;
   try {
@@ -776,6 +823,7 @@ module.exports = {
   requestPasswordReset,
   changePassword,
   setHintsCompleted,
+  updateUserPreferences,
   verifyTeamMemberEmail,
   isMustChangePassword,
   isHintsCompleted

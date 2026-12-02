@@ -7,6 +7,7 @@ import {
   normalizeSessionCode,
 } from '../../utils/joinUrl'
 import { resolveSessionLogoUrl } from '../../utils/sessionLogo'
+import { useUserLocale } from '../../hooks/useUserLocale'
 import {
   formatScheduledDateForDisplay,
   formatScheduledTimeForDisplay,
@@ -212,17 +213,18 @@ export function PresentJoinPanel({
   onActivateAll,
 }) {
   const { sessionCode, directJoinUrl, joinPageUrl, qrDataUrl } = usePresentJoinInfo(session)
+  const { locale } = useUserLocale()
   const sessionTitle = session?.title || 'Live session'
   const sessionLogoUrl = resolveSessionLogoUrl(session, 'present')
   const showAppLogo = session?.show_app_logo !== false
   const showBrand = Boolean(sessionLogoUrl) || showAppLogo
   const dateLabel =
-    formatScheduledDateForDisplay(session?.scheduled_date) ||
+    formatScheduledDateForDisplay(session?.scheduled_date, { locale }) ||
     (session?.created_at
-      ? formatScheduledDateForDisplay(String(session.created_at).slice(0, 10))
+      ? formatScheduledDateForDisplay(String(session.created_at).slice(0, 10), { locale })
       : null) ||
     'Not scheduled'
-  const timeLabel = formatScheduledTimeForDisplay(session?.scheduled_time) || '—'
+  const timeLabel = formatScheduledTimeForDisplay(session?.scheduled_time, { locale }) || '—'
 
   const scheduleBlock = (
     <div className="grid min-w-0 gap-[clamp(0.65rem,1.5vh,0.85rem)] sm:grid-cols-2">

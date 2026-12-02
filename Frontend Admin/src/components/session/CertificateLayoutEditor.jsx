@@ -7,6 +7,7 @@ import {
   certificateFontStack,
   normalizeCertificateLayout,
 } from '../../utils/certificateFonts'
+import { useUserLocale } from '../../hooks/useUserLocale'
 
 const SAMPLE_NAME = 'Participant Name'
 const CUSTOM_FAMILY = 'CertificateCustom'
@@ -31,6 +32,7 @@ export function CertificateLayoutEditor({
   onLayoutChange,
   canUpload = true,
 }) {
+  const { spell } = useUserLocale()
   const templateInputRef = useRef(null)
   const fontInputRef = useRef(null)
   const stageRef = useRef(null)
@@ -306,7 +308,7 @@ export function CertificateLayoutEditor({
                 </div>
                 <div>
                   <label className="text-sm font-semibold text-slate-700" htmlFor="cert-color">
-                    Color
+                    {spell('Color')}
                   </label>
                   <input
                     id="cert-color"
@@ -327,7 +329,7 @@ export function CertificateLayoutEditor({
                     className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
                   >
                     <option value="left">Left</option>
-                    <option value="center">Center</option>
+                    <option value="center">{spell('Center')}</option>
                     <option value="right">Right</option>
                   </select>
                 </div>

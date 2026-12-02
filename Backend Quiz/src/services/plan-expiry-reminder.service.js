@@ -1,9 +1,18 @@
 const { Op } = require("sequelize");
 const { User, Plan, JobRun } = require("../models");
 const { sendPlanExpiringSoonEmail } = require("./email.service");
-const { toDateOnlyString, todayDateOnlyUtc } = require("./plan.service");
+const {
+  toDateOnlyString,
+  todayDateOnlyUtc,
+  daysUntilPlanExpiry
+} = require("./plan.service");
 const { isPlanExpiryReminderEnabled } = require("../config/plan-expiry-reminders");
 const { logCaughtError } = require("./error-log.service");
+const {
+  normalizeTimezone,
+  DEFAULT_TIMEZONE,
+  formatPlanExpiryForDisplay
+} = require("../utils/userLocale");
 
 const PLAN_EXPIRY_REMINDER_JOB = JobRun.PLAN_EXPIRY_REMINDER_JOB;
 /** Reminder offsets (days before plan_expires_at). */
@@ -37,8 +46,11 @@ async function markReminderSent(runKey) {
 }
 
 /**
- * Find active paid-plan hosts whose plan_expires_at is exactly N days from today,
+ * Find active paid-plan hosts whose plan is N days from expiry in *their* timezone,
  * and send one reminder email per (user, expiry date, day offset).
+ *
+ * Candidates are loaded in a UTC ±1 day window around each reminder offset so
+ * timezone shifts near midnight still match.
  */
 async function sendPlanExpiryRemindersIfDue(_now = new Date()) {
   if (!isPlanExpiryReminderEnabled()) {
@@ -52,9 +64,9 @@ async function sendPlanExpiryRemindersIfDue(_now = new Date()) {
     };
   }
 
-  const today = todayDateOnlyUtc();
+  const todayUtc = todayDateOnlyUtc();
   const summary = {
-    today,
+    today: todayUtc,
     checked: 0,
     sent: 0,
     skipped: 0,
@@ -62,79 +74,94 @@ async function sendPlanExpiryRemindersIfDue(_now = new Date()) {
     byDays: {}
   };
 
+  const maxDays = Math.max(...REMINDER_DAYS);
+  const windowStart = addDaysYmd(todayUtc, -1);
+  const windowEnd = addDaysYmd(todayUtc, maxDays + 1);
+
+  const users = await User.findAll({
+    where: {
+      is_active: true,
+      plan_id: { [Op.ne]: null },
+      plan_expires_at: { [Op.between]: [windowStart, windowEnd] },
+      role: { [Op.in]: ["host"] }
+    },
+    attributes: [
+      "user_id",
+      "email",
+      "full_name",
+      "plan_id",
+      "plan_expires_at",
+      "locale",
+      "timezone"
+    ],
+    include: [
+      {
+        model: Plan,
+        as: "plan",
+        required: true,
+        where: { is_active: true, is_free: false },
+        attributes: ["plan_id", "name", "is_free"]
+      }
+    ]
+  });
+
+  summary.checked = users.length;
   for (const daysLeft of REMINDER_DAYS) {
     summary.byDays[daysLeft] = { candidates: 0, sent: 0, skipped: 0, errors: 0 };
-    const targetExpiry = addDaysYmd(today, daysLeft);
+  }
 
-    const users = await User.findAll({
-      where: {
-        is_active: true,
-        plan_id: { [Op.ne]: null },
-        plan_expires_at: targetExpiry,
-        role: { [Op.in]: ["host"] }
-      },
-      attributes: ["user_id", "email", "full_name", "plan_id", "plan_expires_at"],
-      include: [
-        {
-          model: Plan,
-          as: "plan",
-          required: true,
-          where: { is_active: true, is_free: false },
-          attributes: ["plan_id", "name", "is_free"]
-        }
-      ]
+  for (const user of users) {
+    const timezone = normalizeTimezone(user.timezone || DEFAULT_TIMEZONE);
+    const expiresAt = toDateOnlyString(user.plan_expires_at);
+    const daysLeft = daysUntilPlanExpiry(expiresAt, { timezone });
+
+    if (!REMINDER_DAYS.includes(daysLeft)) continue;
+
+    summary.byDays[daysLeft].candidates += 1;
+    const runKey = reminderRunKey({
+      userId: user.user_id,
+      expiresAt,
+      daysLeft
     });
 
-    summary.byDays[daysLeft].candidates = users.length;
-    summary.checked += users.length;
+    try {
+      if (await alreadySentReminder(runKey)) {
+        summary.skipped += 1;
+        summary.byDays[daysLeft].skipped += 1;
+        continue;
+      }
 
-    for (const user of users) {
-      const expiresAt = toDateOnlyString(user.plan_expires_at);
-      const runKey = reminderRunKey({
-        userId: user.user_id,
-        expiresAt,
+      if (!user.email) {
+        summary.skipped += 1;
+        summary.byDays[daysLeft].skipped += 1;
+        continue;
+      }
+
+      await sendPlanExpiringSoonEmail({
+        to: user.email,
+        fullName: user.full_name,
+        planName: user.plan?.name || "your plan",
+        expiresAt: formatPlanExpiryForDisplay(expiresAt, { locale: user.locale }) || expiresAt,
         daysLeft
       });
 
-      try {
-        if (await alreadySentReminder(runKey)) {
-          summary.skipped += 1;
-          summary.byDays[daysLeft].skipped += 1;
-          continue;
-        }
-
-        if (!user.email) {
-          summary.skipped += 1;
-          summary.byDays[daysLeft].skipped += 1;
-          continue;
-        }
-
-        await sendPlanExpiringSoonEmail({
-          to: user.email,
-          fullName: user.full_name,
-          planName: user.plan?.name || "your plan",
-          expiresAt,
-          daysLeft
-        });
-
-        await markReminderSent(runKey);
-        summary.sent += 1;
-        summary.byDays[daysLeft].sent += 1;
-      } catch (err) {
-        summary.errors += 1;
-        summary.byDays[daysLeft].errors += 1;
-        console.warn(
-          `[plan-expiry-reminder] Failed user=${user.user_id} days=${daysLeft}:`,
-          err.message
-        );
-        logCaughtError(err, {
-          source: "scheduler",
-          level: "warn",
-          code: "plan_expiry_reminder_user",
-          message: `plan-expiry-reminder failed user=${user.user_id} days=${daysLeft}`,
-          extra: { user_id: user.user_id, days_left: daysLeft }
-        });
-      }
+      await markReminderSent(runKey);
+      summary.sent += 1;
+      summary.byDays[daysLeft].sent += 1;
+    } catch (err) {
+      summary.errors += 1;
+      summary.byDays[daysLeft].errors += 1;
+      console.warn(
+        `[plan-expiry-reminder] Failed user=${user.user_id} days=${daysLeft}:`,
+        err.message
+      );
+      logCaughtError(err, {
+        source: "scheduler",
+        level: "warn",
+        code: "plan_expiry_reminder_user",
+        message: `plan-expiry-reminder failed user=${user.user_id} days=${daysLeft}`,
+        extra: { user_id: user.user_id, days_left: daysLeft }
+      });
     }
   }
 

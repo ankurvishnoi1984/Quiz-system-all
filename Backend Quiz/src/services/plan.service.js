@@ -10,6 +10,8 @@ const {
   consumeJoinReservation
 } = require("./plan-join-slots");
 const { logCaughtError } = require("./error-log.service");
+const { todayDateOnlyInZone } = require("../utils/sessionDateTime");
+const { DEFAULT_TIMEZONE, normalizeTimezone } = require("../utils/userLocale");
 
 const ACCOUNT_PLAN_LIMIT_MESSAGE =
   "Participant limit exceeded for this session. Please contact the session host.";
@@ -35,28 +37,45 @@ function todayDateOnlyUtc() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function isPlanExpired(planExpiresAt, { isFree = false } = {}) {
+/**
+ * "Today" for plan expiry checks — prefer the user's timezone when provided.
+ * Falls back to UTC calendar date.
+ */
+function todayDateOnlyForPlan({ timezone } = {}) {
+  if (timezone) return todayDateOnlyInZone(normalizeTimezone(timezone));
+  return todayDateOnlyUtc();
+}
+
+function isPlanExpired(planExpiresAt, { isFree = false, timezone } = {}) {
   if (isFree) return false;
   const expires = toDateOnlyString(planExpiresAt);
   if (!expires) return false;
-  return expires < todayDateOnlyUtc();
+  return expires < todayDateOnlyForPlan({ timezone });
 }
 
-/** Calendar days from today (UTC date) until plan_expires_at. Null if no date. */
-function daysUntilPlanExpiry(planExpiresAt) {
+/** Calendar days from today until plan_expires_at. Null if no date. */
+function daysUntilPlanExpiry(planExpiresAt, { timezone } = {}) {
   const expires = toDateOnlyString(planExpiresAt);
   if (!expires) return null;
   const [ey, em, ed] = expires.split("-").map(Number);
-  const today = todayDateOnlyUtc();
+  const today = todayDateOnlyForPlan({ timezone });
   const [ty, tm, td] = today.split("-").map(Number);
   const expMs = Date.UTC(ey, em - 1, ed);
   const todayMs = Date.UTC(ty, tm - 1, td);
   return Math.round((expMs - todayMs) / (24 * 60 * 60 * 1000));
 }
 
-function addDaysToDateOnly(days) {
+function addDaysToDateOnly(days, { timezone } = {}) {
   const n = Number(days);
   if (!Number.isInteger(n) || n <= 0) return null;
+  if (timezone) {
+    const today = todayDateOnlyInZone(normalizeTimezone(timezone));
+    const [y, m, d] = today.split("-").map(Number);
+    const utc = new Date(Date.UTC(y, m - 1, d + n));
+    return `${utc.getUTCFullYear()}-${String(utc.getUTCMonth() + 1).padStart(2, "0")}-${String(
+      utc.getUTCDate()
+    ).padStart(2, "0")}`;
+  }
   const date = new Date();
   date.setUTCDate(date.getUTCDate() + n);
   return date.toISOString().slice(0, 10);
@@ -371,7 +390,7 @@ async function countParticipantsByHostIds(hostIds) {
 
 async function getHostPlanUsage(hostId) {
   const requestedUser = await User.findByPk(hostId, {
-    attributes: ["user_id", "parent_id", "is_active"]
+    attributes: ["user_id", "parent_id", "is_active", "timezone"]
   });
   const billingUserId = requestedUser?.parent_id || requestedUser?.user_id;
   const user = billingUserId
@@ -388,7 +407,9 @@ async function getHostPlanUsage(hostId) {
       "plan_limit_email_sent_at",
       "plan_expires_at",
       "plan_expiry_email_sent_at",
-      "is_active"
+      "is_active",
+      "locale",
+      "timezone"
     ],
     include: [{ model: Plan, as: "plan", required: false }]
       })
@@ -424,9 +445,15 @@ async function getHostPlanUsage(hostId) {
 
   const assignedPlan = user.plan ? toPlanPayload(user.plan) : null;
   const planExpiresAt = toDateOnlyString(user.plan_expires_at);
-  const expired = isPlanExpired(planExpiresAt, { isFree: Boolean(assignedPlan?.is_free) });
+  const planTimezone = normalizeTimezone(user.timezone || DEFAULT_TIMEZONE);
+  const expired = isPlanExpired(planExpiresAt, {
+    isFree: Boolean(assignedPlan?.is_free),
+    timezone: planTimezone
+  });
   const daysUntilExpiry =
-    assignedPlan && !assignedPlan.is_free && !expired ? daysUntilPlanExpiry(planExpiresAt) : null;
+    assignedPlan && !assignedPlan.is_free && !expired
+      ? daysUntilPlanExpiry(planExpiresAt, { timezone: planTimezone })
+      : null;
 
   // Expired paid plans have no active entitlement (no Free Demo fallback).
   const hasActivePlan = Boolean(assignedPlan) && !expired && !assignedPlan.is_free;
@@ -639,11 +666,15 @@ async function notifyHostPlanExpiredIfNeeded(usage) {
   try {
     // Lazy require avoids circular load with email.service.
     const { sendPlanExpiredEmail } = require("./email.service");
+    const { formatPlanExpiryForDisplay } = require("../utils/userLocale");
     await sendPlanExpiredEmail({
       to: host.email,
       fullName: host.full_name,
       planName: usage.assigned_plan?.name || "your plan",
-      expiredAt: usage.plan_expires_at
+      expiredAt:
+        formatPlanExpiryForDisplay(usage.plan_expires_at, {
+          locale: host.locale
+        }) || usage.plan_expires_at
     });
   } catch (err) {
     console.error("notifyHostPlanExpiredIfNeeded email failed:", err);
@@ -813,6 +844,7 @@ module.exports = {
   FREE_DEMO_MAX_PARTICIPANTS,
   toDateOnlyString,
   todayDateOnlyUtc,
+  todayDateOnlyForPlan,
   isPlanExpired,
   daysUntilPlanExpiry,
   addDaysToDateOnly,

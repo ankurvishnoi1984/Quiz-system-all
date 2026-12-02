@@ -131,6 +131,19 @@ export async function setHintsCompletedApi(accessToken, completed) {
   })
 }
 
+export async function updatePreferencesApi(accessToken, { locale, timezone }) {
+  const body = {}
+  if (locale !== undefined) body.locale = locale
+  if (timezone !== undefined) body.timezone = timezone
+  return request('/auth/preferences', {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(body),
+  })
+}
+
 export async function verifyEmailApi(token) {
   return request('/auth/verify-email', {
     method: 'POST',

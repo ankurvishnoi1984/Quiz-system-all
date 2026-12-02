@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Maximize2, Minimize2 } from 'lucide-react'
 import { getPresentViewSessionApi } from '../../services/presentViewApi'
+import { useUserLocale } from '../../hooks/useUserLocale'
 import { formatScheduledSessionForDisplay } from '../../utils/sessionSchedule'
 import { resolveSessionLogoUrl } from '../../utils/sessionLogo'
 import PresentModePage from './PresentModePage'
@@ -18,10 +19,12 @@ function PresentViewShell({ children, footer, session = null }) {
 
 function PresentViewWaitingScreen({ session }) {
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const { locale } = useUserLocale()
   const sessionTitle = session?.title || 'Live session'
   const scheduledLabel = formatScheduledSessionForDisplay(
     session?.scheduled_date,
     session?.scheduled_time,
+    { locale },
   )
 
   useEffect(() => {

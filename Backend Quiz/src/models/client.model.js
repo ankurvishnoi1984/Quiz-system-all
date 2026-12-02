@@ -58,6 +58,16 @@ const Client = sequelize.define(
       type: DataTypes.JSON,
       allowNull: true
     },
+    default_locale: {
+      type: DataTypes.STRING(16),
+      allowNull: false,
+      defaultValue: "en-US"
+    },
+    default_timezone: {
+      type: DataTypes.STRING(64),
+      allowNull: false,
+      defaultValue: "Asia/Kolkata"
+    },
     is_active: {
       type: DataTypes.BOOLEAN,
       allowNull: true,

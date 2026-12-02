@@ -9,6 +9,7 @@ const {
   CUSTOM_PARTICIPANT_THEME
 } = require("../utils/participantTheme");
 const { normalizeSessionLogoPlacement } = require("../utils/sessionLogo");
+const { normalizeTimezone, DEFAULT_TIMEZONE } = require("../utils/userLocale");
 
 function normalizeThemeCustomForTheme(themeId, customInput, existingCustom) {
   if (themeId === CUSTOM_PARTICIPANT_THEME) {
@@ -248,6 +249,7 @@ async function createSession({ deptId, input, user }) {
   }
 
    const sessionCode = await generateSessionCode();
+   const sessionTimezone = normalizeTimezone(host.timezone || DEFAULT_TIMEZONE);
    const session = await Session.create({
      dept_id: Number(deptId),
      host_id: Number(input.host_id),
@@ -258,6 +260,7 @@ async function createSession({ deptId, input, user }) {
      auto_end_enabled: Boolean(input.auto_end_enabled),
      auto_end_date: input.auto_end_enabled ? input.auto_end_date || null : null,
      auto_end_time: input.auto_end_enabled ? input.auto_end_time || null : null,
+     timezone: sessionTimezone,
      session_code: sessionCode,
      status: "draft",
      join_type: input.join_type ?? 'name',
@@ -444,7 +447,7 @@ async function duplicateSession({ sourceSessionId, user, input = {} }) {
   }
   const [sourceHost, targetHost] = await Promise.all([
     User.findByPk(source.host_id, { attributes: ["user_id", "parent_id"] }),
-    User.findByPk(hostId, { attributes: ["user_id", "parent_id"] })
+    User.findByPk(hostId, { attributes: ["user_id", "parent_id", "timezone"] })
   ]);
   const preserveBankSource =
     Number(sourceHost?.parent_id || sourceHost?.user_id) ===
@@ -469,6 +472,7 @@ async function duplicateSession({ sourceSessionId, user, input = {} }) {
   const transaction = await sequelize.transaction();
   try {
     const sessionCode = await generateSessionCode();
+    const cloneTimezone = normalizeTimezone(targetHost?.timezone || DEFAULT_TIMEZONE);
     const newSession = await Session.create(
       {
         dept_id: source.dept_id,
@@ -480,6 +484,7 @@ async function duplicateSession({ sourceSessionId, user, input = {} }) {
         auto_end_enabled: Boolean(source.auto_end_enabled),
         auto_end_date: source.auto_end_enabled ? source.auto_end_date || null : null,
         auto_end_time: source.auto_end_enabled ? source.auto_end_time || null : null,
+        timezone: cloneTimezone,
         session_code: sessionCode,
         status: "draft",
         join_type: source.join_type || "name",

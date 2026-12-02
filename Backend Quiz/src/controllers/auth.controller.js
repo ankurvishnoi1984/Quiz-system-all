@@ -10,6 +10,7 @@ const {
   requestPasswordReset,
   changePassword,
   setHintsCompleted,
+  updateUserPreferences,
   verifyTeamMemberEmail
 } = require("../services/auth.service");
 const { resendOwnTeamVerification } = require("../services/team.service");
@@ -240,6 +241,24 @@ async function hintsCompleted(req, res) {
   }
 }
 
+async function updatePreferences(req, res) {
+  try {
+    if (
+      req.body?.locale === undefined &&
+      req.body?.timezone === undefined
+    ) {
+      return errorResponse(res, "locale or timezone is required", 400);
+    }
+    const result = await updateUserPreferences(req.user.user_id, {
+      locale: req.body?.locale,
+      timezone: req.body?.timezone
+    });
+    return successResponse(res, result, "Preferences updated", 200);
+  } catch (err) {
+    return errorResponse(res, err.message, err.statusCode || 500);
+  }
+}
+
 async function verifyEmail(req, res) {
   try {
     if (!req.body?.token) {
@@ -354,6 +373,7 @@ module.exports = {
   forgotPassword,
   changePassword: changePasswordHandler,
   hintsCompleted,
+  updatePreferences,
   verifyEmail,
   resendEmailVerification
 };

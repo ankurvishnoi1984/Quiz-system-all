@@ -54,6 +54,7 @@ import {
   playSlideChanged,
 } from '../../utils/timerSounds'
 import { getLastActivatedLiveQuestion } from '../participant-session/utils/questionUtils'
+import { useUserLocale } from '../../hooks/useUserLocale'
 import { formatScheduledSessionForDisplay } from '../../utils/sessionSchedule'
 import { LeaderboardSlide } from './LeaderboardSlide'
 import { Top3PodiumSlide } from './Top3PodiumSlide'
@@ -77,6 +78,7 @@ function PresentModePage({
   const sessionId = sessionIdOverride || searchParams.get('session') || ''
   const hostAccessToken = useAuthStore((state) => state.accessToken)
   const accessToken = readOnly ? viewerToken : hostAccessToken
+  const { locale } = useUserLocale()
   const queryClient = useQueryClient()
   const slideTotalRef = useRef(1)
   const didBootstrapSlideRef = useRef(false)
@@ -1007,6 +1009,7 @@ function PresentModePage({
   const scheduledLabel = formatScheduledSessionForDisplay(
     session?.scheduled_date,
     session?.scheduled_time,
+    { locale },
   )
   const presentSettings = getPresentModeSettings(session)
   // Join info sits under Responses on question slides; keep top bar elsewhere (not on join slide).

@@ -15,6 +15,7 @@ import { getClientReportApi } from '../services/analyticsApi'
 import { exportClientAnalyticsExcel } from '../utils/clientAnalyticsExcelExport'
 import { useShell } from '../context/ShellContext'
 import { useAuthStore } from '../store/authStore'
+import { useUserLocale } from '../hooks/useUserLocale'
 import { CHART_COLORS, CHART_TOOLTIP_STYLE } from '../utils/chartColors'
 
 function formatInputDate(date) {
@@ -33,6 +34,7 @@ function defaultDateRange() {
 
 function ClientAnalyticsPage() {
   const accessToken = useAuthStore((s) => s.accessToken)
+  const { locale, timezone } = useUserLocale()
   const { client, clientId } = useShell()
   const defaults = useMemo(() => defaultDateRange(), [])
   const [fromDate, setFromDate] = useState(defaults.from)
@@ -74,7 +76,7 @@ function ClientAnalyticsPage() {
           from: appliedRange.from,
           to: appliedRange.to,
         }))
-      await exportClientAnalyticsExcel(data)
+      await exportClientAnalyticsExcel(data, { locale, timezone })
     } catch (error) {
       window.alert(error?.message || 'Export failed')
     } finally {

@@ -38,6 +38,7 @@ import { listSessionQuestionsApi } from '../services/builderApi'
 import { getQuestionResultsApi, getSessionResponsesApi } from '../services/liveApi'
 import { ReportPreviewModal } from '../components/reports/ReportPreviewModal'
 import { useAuthStore } from '../store/authStore'
+import { useUserLocale } from '../hooks/useUserLocale'
 
 function isBackendSessionId(id) {
   const n = Number(id)
@@ -78,6 +79,7 @@ function buildLeaderboard(responses) {
 }
 
 function AnalyticsPage() {
+  const { locale, timezone } = useUserLocale()
   const [searchParams] = useSearchParams()
   const sessionId = searchParams.get('session')
   const navigate = useNavigate()
@@ -400,6 +402,8 @@ function AnalyticsPage() {
       showScore: !isPollOrSurveySession,
       rawResponseRows,
       emojiSummaryRows,
+      locale,
+      timezone,
     })
   }
 

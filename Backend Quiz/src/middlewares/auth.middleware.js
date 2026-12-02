@@ -52,7 +52,9 @@ async function authMiddleware(req, res, next) {
       allowed_dept_ids: Array.isArray(user.allowed_dept_ids) ? user.allowed_dept_ids : null,
       assignedRole: user.assignedRole || null,
       must_change_password: isMustChangePassword(user.must_change_password),
-      hints_completed: isHintsCompleted(user.hints_completed)
+      hints_completed: isHintsCompleted(user.hints_completed),
+      locale: user.locale || "en-US",
+      timezone: user.timezone || "Asia/Kolkata"
     };
 
     const mayAccessVerification =

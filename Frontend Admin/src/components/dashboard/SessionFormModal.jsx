@@ -43,6 +43,9 @@ import {
   defaultPresentThemeCustom,
   normalizePresentThemeMode,
 } from '../../utils/presentTheme'
+import { useUserLocale } from '../../hooks/useUserLocale'
+import { buildSessionDateTime } from '../../utils/sessionDateTime'
+import { normalizeTimezone, DEFAULT_TIMEZONE } from '../../utils/userLocale'
 import {
   DEFAULT_SESSION_LOGO_PLACEMENT,
   SESSION_LOGO_PLACEMENT_BOTH,
@@ -212,6 +215,11 @@ function SessionFormModal({
   onSubmit,
   isSubmitting = false,
 }) {
+  const { spellPhrase, timezone: userTimezone } = useUserLocale()
+  const scheduleTimezone = normalizeTimezone(
+    initialValues.timezone || userTimezone || DEFAULT_TIMEZONE,
+  )
+  const formRef = useRef(null)
   const logoInputRef = useRef(null)
   const waitingImageInputRef = useRef(null)
   const thanksImageInputRef = useRef(null)
@@ -692,85 +700,150 @@ function SessionFormModal({
     }
   }
 
-  const handleSubmit = (event) => {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    const scheduledDate = String(form.get('scheduledDate') ?? '').trim()
-    const scheduledTime = String(form.get('scheduledTime') ?? '').trim()
-    const autoEndDate = String(form.get('autoEndDate') ?? '').trim()
-    const autoEndTime = String(form.get('autoEndTime') ?? '').trim()
+  const readScheduleFields = (formEl) => {
+    const form = new FormData(formEl)
+    return {
+      title: String(form.get('title') ?? '').trim(),
+      scheduledDate: String(form.get('scheduledDate') ?? '').trim(),
+      scheduledTime: String(form.get('scheduledTime') ?? '').trim(),
+      autoEndDate: String(form.get('autoEndDate') ?? '').trim(),
+      autoEndTime: String(form.get('autoEndTime') ?? '').trim(),
+      department: String(form.get('department') ?? '').trim(),
+      description: String(form.get('description') ?? '').trim(),
+    }
+  }
 
-    if (!liveSettingsOnly && autoEndEnabled) {
-      if (!autoEndDate || !autoEndTime) {
-        setActiveTab('basics')
-        window.alert('Please enter both an end date and end time for automatic session end.')
-        return
+  /** Validate fields that belong to one tab. Returns error message or null. */
+  const validateTab = (tabId, formEl) => {
+    const fields = readScheduleFields(formEl)
+
+    if (tabId === 'basics') {
+      if (!fields.title) {
+        return 'Please enter a session title.'
       }
 
-      const endAt = new Date(`${autoEndDate}T${autoEndTime}`)
-      if (Number.isNaN(endAt.getTime())) {
-        setActiveTab('basics')
-        window.alert('Automatic end date and time are not valid.')
-        return
+      if (
+        mode === 'create' &&
+        allowDepartmentSelection &&
+        !useWorkspaceDepartment &&
+        !hideDepartment &&
+        !fields.department
+      ) {
+        return 'Please select a department.'
       }
-      if (endAt.getTime() <= Date.now()) {
-        setActiveTab('basics')
-        window.alert('Automatic end must be scheduled in the future.')
-        return
-      }
-      if (scheduledDate && scheduledTime) {
-        const startAt = new Date(`${scheduledDate}T${scheduledTime}`)
-        if (!Number.isNaN(startAt.getTime()) && endAt.getTime() <= startAt.getTime()) {
-          setActiveTab('basics')
-          window.alert('Automatic end must be after the planned session start.')
-          return
+
+      if (!liveSettingsOnly && builderMode === 'advanced') {
+        const k = Number(questionsPerParticipant)
+        if (!Number.isInteger(k) || k < 1) {
+          return 'Questions per participant must be a positive whole number.'
         }
       }
+
+      if (!liveSettingsOnly && autoEndEnabled) {
+        if (!fields.autoEndDate || !fields.autoEndTime) {
+          return 'Please enter both an end date and end time for automatic session end.'
+        }
+
+        const endAt = buildSessionDateTime(
+          fields.autoEndDate,
+          fields.autoEndTime,
+          scheduleTimezone,
+        )
+        if (!endAt || Number.isNaN(endAt.getTime())) {
+          return 'Automatic end date and time are not valid.'
+        }
+
+        // Create must be future; edit may re-save an existing past end (matches API).
+        if (mode === 'create' && endAt.getTime() <= Date.now()) {
+          return `Automatic end must be scheduled in the future (${scheduleTimezone}).`
+        }
+
+        if (fields.scheduledDate && fields.scheduledTime) {
+          const startAt = buildSessionDateTime(
+            fields.scheduledDate,
+            fields.scheduledTime,
+            scheduleTimezone,
+          )
+          if (startAt && !Number.isNaN(startAt.getTime()) && endAt.getTime() <= startAt.getTime()) {
+            return 'Automatic end must be after the planned session start.'
+          }
+        }
+      }
+
+      return null
     }
 
-    if (logoUploading) {
-      setActiveTab('look')
-      window.alert('Please wait for the logo upload to finish.')
-      return
+    if (tabId === 'join') {
+      const contactJoin = CONTACT_JOIN_TYPES.has(joinRequirement)
+      const allowlistOn = contactJoin && joinAllowlistEnabled
+      if (allowlistOn && allowlistEntryCount(joinAllowlist) === 0) {
+        return 'Upload a participant list with at least one email or mobile number, or turn off restrict join.'
+      }
+
+      const emailJoin = EMAIL_JOIN_TYPES.has(joinRequirement)
+      const customerMatchOn = emailJoin && customerMatchEnabled
+      if (customerMatchOn) {
+        const wc = String(customerMatchWcCode ?? '').trim()
+        const zones = normalizeCustomerMatchZonesSelection(customerMatchZones)
+        if (!/^\d+$/.test(wc) || zones.length < 1) {
+          setCustomerMatchConfigError(
+            'Enter a numeric WC code and select at least one zone when customer match is enabled.',
+          )
+          return 'Enter a numeric WC code and select at least one zone when customer match is enabled.'
+        }
+        setCustomerMatchConfigError('')
+      } else {
+        setCustomerMatchConfigError('')
+      }
+
+      return null
     }
 
-    if (!liveSettingsOnly && builderMode === 'advanced') {
-      const k = Number(questionsPerParticipant)
-      if (!Number.isInteger(k) || k < 1) {
-        setActiveTab('basics')
-        window.alert('Questions per participant must be a positive whole number.')
-        return
+    if (tabId === 'look') {
+      if (logoUploading) {
+        return 'Please wait for the logo upload to finish.'
+      }
+      return null
+    }
+
+    return null
+  }
+
+  const validateVisibleTabs = (formEl) => {
+    for (const tab of visibleTabs) {
+      const message = validateTab(tab.id, formEl)
+      if (message) {
+        setActiveTab(tab.id)
+        window.alert(message)
+        return false
       }
     }
+    return true
+  }
+
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    const formEl = event.currentTarget
+    if (!validateVisibleTabs(formEl)) return
+
+    const form = new FormData(formEl)
+    const {
+      scheduledDate,
+      scheduledTime,
+      autoEndDate,
+      autoEndTime,
+      title,
+      description,
+    } = readScheduleFields(formEl)
 
     const contactJoin = CONTACT_JOIN_TYPES.has(joinRequirement)
     const allowlistOn = contactJoin && joinAllowlistEnabled
-    if (allowlistOn && allowlistEntryCount(joinAllowlist) === 0) {
-      setActiveTab('join')
-      window.alert('Upload a participant list with at least one email or mobile number, or turn off restrict join.')
-      return
-    }
-
     const emailJoin = EMAIL_JOIN_TYPES.has(joinRequirement)
     const customerMatchOn = emailJoin && customerMatchEnabled
-    if (customerMatchOn) {
-      const wc = String(customerMatchWcCode ?? '').trim()
-      const zones = normalizeCustomerMatchZonesSelection(customerMatchZones)
-      if (!/^\d+$/.test(wc) || zones.length < 1) {
-        setActiveTab('join')
-        setCustomerMatchConfigError(
-          'Enter a numeric WC code and select at least one zone when customer match is enabled.',
-        )
-        return
-      }
-      setCustomerMatchConfigError('')
-    } else {
-      setCustomerMatchConfigError('')
-    }
 
     onSubmit({
-      title: String(form.get('title') ?? '').trim(),
-      description: String(form.get('description') ?? '').trim(),
+      title,
+      description,
       scheduledDate,
       scheduledTime,
       departmentId: useWorkspaceDepartment
@@ -860,7 +933,12 @@ function SessionFormModal({
 
   return (
     <Modal open={open} title={modalTitle} onClose={onClose} size="lg">
-      <form data-tour={mode === 'create' ? 'session-form' : undefined} onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+      <form
+        ref={formRef}
+        data-test={mode === 'create' ? 'session-form' : undefined}
+        onSubmit={handleSubmit}
+        className="flex min-h-0 flex-1 flex-col"
+      >
         <div className="mb-3 flex shrink-0 flex-wrap gap-2" role="tablist" aria-label="Session settings">
           {visibleTabs.map((tab) => {
             const active = effectiveTab === tab.id
@@ -1014,7 +1092,7 @@ function SessionFormModal({
                   className="mt-1 h-11 w-full rounded-xl border border-blue-200/70 bg-white px-3 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15"
                 />
                 <p className="mt-1 text-xs text-slate-500">
-                  Planned session date shown to participants before the session goes live.
+                  Planned session date in your Settings timezone ({scheduleTimezone}).
                 </p>
               </div>
               <div>
@@ -1027,7 +1105,7 @@ function SessionFormModal({
                   className="mt-1 h-11 w-full rounded-xl border border-blue-200/70 bg-white px-3 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15"
                 />
                 <p className="mt-1 text-xs text-slate-500">
-                  Planned start time for participants waiting to join.
+                  Planned start time in {scheduleTimezone} (not your browser clock).
                 </p>
               </div>
               <div className="md:col-span-2">
@@ -1045,7 +1123,8 @@ function SessionFormModal({
                   <div>
                     <p className="text-sm font-semibold text-slate-700">Schedule automatic end</p>
                     <p className="text-xs text-slate-500">
-                      End this session automatically at the date and time below once it is live.
+                      End automatically at the wall-clock time below in {scheduleTimezone} once
+                      live.
                     </p>
                   </div>
                   <input
@@ -2003,7 +2082,9 @@ function SessionFormModal({
               <ParticipantThemePicker
                 variant="present"
                 title="Present theme"
-                description="Background, header, and panel colors for Present Mode."
+                description={spellPhrase(
+                  'Background, header, and panel colors for Present Mode.',
+                )}
                 value={presentTheme}
                 customColors={presentThemeCustom}
                 deptId={uploadDeptId}
@@ -2184,6 +2265,13 @@ function SessionFormModal({
               onClick={(event) => {
                 event.preventDefault()
                 event.stopPropagation()
+                const formEl = formRef.current
+                if (!formEl) return
+                const message = validateTab(effectiveTab, formEl)
+                if (message) {
+                  window.alert(message)
+                  return
+                }
                 const tabId = nextTab.id
                 // Defer tab change so this click cannot land on the Create/Save
                 // submit button that replaces Next on the last step.

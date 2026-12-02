@@ -46,6 +46,7 @@ import {
 } from '../utils/analyticsQuestions'
 import { buildEmojiBarData } from '../utils/emojiReaction'
 import { exportCombinedSessionReportExcel } from '../utils/combinedSessionReportExcelExport'
+import { useUserLocale } from '../hooks/useUserLocale'
 import { sessionUsesAdvancedSlotActivation } from '../utils/hostQuestionControls'
 import {
   buildSyncedQuestionSchedule,
@@ -115,6 +116,7 @@ function StatCard({ icon: Icon, label, value, hint, tone = 'teal' }) {
 
 function SessionAdminPage() {
   const accessToken = useAuthStore((s) => s.accessToken)
+  const { locale, timezone } = useUserLocale()
   const queryClient = useQueryClient()
   const [nav, setNav] = useState('dashboard')
   const [reportView, setReportView] = useState('summary')
@@ -417,6 +419,8 @@ function SessionAdminPage() {
         showScore: !isPollOrSurveySession,
         rawResponseRows,
         emojiSummaryRows,
+        locale,
+        timezone,
       })
     } catch (error) {
       console.error(error)

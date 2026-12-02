@@ -24,6 +24,7 @@ import ManagePlansPage from './pages/ManagePlansPage'
 import ManageTeamsPage from './pages/ManageTeamsPage'
 import ManageSubAdminsPage from './pages/ManageSubAdminsPage'
 import MyPlanPage from './pages/MyPlanPage'
+import SettingsPage from './pages/SettingsPage'
 import TeamManagementPage from './pages/TeamManagementPage'
 import VerifyEmailPage from './pages/VerifyEmailPage'
 import WebSocketMonitorPage from './pages/WebSocketMonitorPage'
@@ -283,6 +284,7 @@ function App() {
                 )
               }
             />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route
               path="/builder"
               element={

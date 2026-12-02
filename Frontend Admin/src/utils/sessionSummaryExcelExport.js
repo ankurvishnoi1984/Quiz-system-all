@@ -1,10 +1,7 @@
 import ExcelJS from 'exceljs'
+import { formatExcelDateTime, DEFAULT_LOCALE, DEFAULT_TIMEZONE } from './userLocale'
 
 /** Standalone Session Summary export — kept for restore if reports are split again. */
-function formatDateTime(value) {
-  if (!value) return '—'
-  return new Date(value).toLocaleString()
-}
 
 function addKeyValueRows(sheet, rows, startRow = 1) {
   rows.forEach(([label, value], index) => {
@@ -31,11 +28,15 @@ function styleHeaderRow(sheet, rowNumber, columnCount) {
   }
 }
 
-export async function exportSessionSummaryExcel(report) {
+export async function exportSessionSummaryExcel(
+  report,
+  { locale = DEFAULT_LOCALE, timezone = DEFAULT_TIMEZONE } = {},
+) {
   if (!report?.session) {
     throw new Error('Report data is missing')
   }
 
+  const formatDateTime = (value) => formatExcelDateTime(value, { locale, timezone })
   const workbook = new ExcelJS.Workbook()
   workbook.creator = 'Quiz System'
   workbook.created = new Date()

@@ -26,6 +26,7 @@ import {
   normalizeParticipantTheme,
   themeFieldsForVariant,
 } from '../../utils/participantTheme'
+import { useUserLocale } from '../../hooks/useUserLocale'
 
 const THEME_IMAGE_ACCEPT = QUESTION_MEDIA_SUPPORTED_IMAGE_TYPES.join(',')
 const THEME_IMAGE_MAX_BYTES = 5 * 1024 * 1024
@@ -114,6 +115,7 @@ function ThemePreviewQuestion({ compact = false }) {
 
 /** Present Mode mock used by Preview + customizer when variant="present". */
 function PresentThemePreviewSlide({ compact = false }) {
+  const { spellPhrase } = useUserLocale()
   return (
     <div className={`quiz-fade-in space-y-3 ${compact ? '' : 'space-y-4'}`}>
       <header
@@ -165,7 +167,9 @@ function PresentThemePreviewSlide({ compact = false }) {
             <p className="participant-heading mt-1 text-sm font-semibold text-navy-800">
               {panel.body}
             </p>
-            <p className="participant-muted mt-1 text-[10px] text-slate-500">Panel color</p>
+            <p className="participant-muted mt-1 text-[10px] text-slate-500">
+              {spellPhrase('Panel color')}
+            </p>
           </div>
         ))}
       </div>
@@ -316,6 +320,7 @@ function SurfaceField({
   onColorChange,
   onImageChange,
 }) {
+  const { spellPhrase } = useUserLocale()
   const inputRef = useRef(null)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
@@ -380,8 +385,10 @@ function SurfaceField({
           </span>
           <span className="mt-0.5 block text-xs leading-snug text-slate-500">
             {previewSrc
-              ? `${field.description} Color sits behind the image (good for transparent PNGs).`
-              : field.description}
+              ? spellPhrase(
+                  `${field.description} Color sits behind the image (good for transparent PNGs).`,
+                )
+              : spellPhrase(field.description)}
           </span>
         </span>
       </label>
@@ -445,6 +452,7 @@ function CustomThemeEditor({
   onSave,
   variant = 'participant',
 }) {
+  const { spellPhrase } = useUserLocale()
   const [draft, setDraft] = useState(() => normalizeCustomThemeColors(initialColors))
   const isPresent = variant === 'present'
 
@@ -505,12 +513,16 @@ function CustomThemeEditor({
               id="custom-theme-editor-title"
               className="text-lg font-bold text-navy-900 sm:text-xl"
             >
-              {isPresent ? 'Customize Present theme' : 'Customize your theme'}
+              {spellPhrase(
+                isPresent ? 'Customize Present theme' : 'Customize your theme',
+              )}
             </h3>
             <p className="mt-1 text-sm text-slate-600">
-              {isPresent
-                ? 'Page + top bar can use images. Cards are color only — preview updates live.'
-                : 'Page and top bar can use images. Cards are color only — preview updates live.'}
+              {spellPhrase(
+                isPresent
+                  ? 'Page + top bar can use images. Cards are color only — preview updates live.'
+                  : 'Page and top bar can use images. Cards are color only — preview updates live.',
+              )}
             </p>
           </div>
           <button
@@ -629,6 +641,7 @@ function ThemeOptionRow({
   onPreview,
   onCustomize,
 }) {
+  const { spell } = useUserLocale()
   const isDefault = theme.id === DEFAULT_PARTICIPANT_THEME
   const isCustom = theme.id === CUSTOM_PARTICIPANT_THEME
   const themeStyle = buildParticipantThemeStyle(theme.id, theme.colors)
@@ -700,7 +713,7 @@ function ThemeOptionRow({
             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-blue-200/80 bg-slate-50 px-3 py-2 text-xs font-semibold text-navy-800 transition hover:bg-sky-50 disabled:cursor-not-allowed sm:flex-none"
           >
             <SlidersHorizontal className="size-3.5" aria-hidden />
-            Customize
+            {spell('Customize')}
           </button>
         ) : null}
         <button
@@ -739,6 +752,7 @@ export function ParticipantThemePicker({
   description = 'Background for join, waiting, and quiz screens.',
   variant = 'participant',
 }) {
+  const { spell } = useUserLocale()
   const isPresent = variant === 'present'
   const selected = normalizeParticipantTheme(value)
   const colors = normalizeCustomThemeColors(customColors)
@@ -850,7 +864,7 @@ export function ParticipantThemePicker({
               className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-blue-200/80 bg-white px-2.5 py-2 text-xs font-semibold text-navy-800 transition hover:bg-sky-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <SlidersHorizontal className="size-3.5 shrink-0" aria-hidden />
-              Customize
+              {spell('Customize')}
             </button>
           ) : (
             <button

@@ -55,6 +55,11 @@ const Session = sequelize.define(
       type: DataTypes.STRING(5),
       allowNull: true
     },
+    timezone: {
+      type: DataTypes.STRING(64),
+      allowNull: false,
+      defaultValue: "Asia/Kolkata"
+    },
     session_code: {
       type: DataTypes.CHAR(6),
       allowNull: false,

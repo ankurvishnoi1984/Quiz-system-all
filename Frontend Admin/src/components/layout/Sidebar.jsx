@@ -15,6 +15,7 @@ import {
   Layers,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   Shield,
   Users,
 } from 'lucide-react'
@@ -58,6 +59,7 @@ const staticNavigationItems = [
   { to: '/reports', label: 'Reports', icon: FileBarChart2, kind: 'static' },
   { to: '/training', label: 'Training Library', icon: GraduationCap, kind: 'static' },
   { to: '/my-plan', label: 'My Plan', icon: CreditCard, kind: 'static', hideForSuperAdmin: true, hideForSubAdmin: true },
+  { to: '/settings', label: 'Settings', icon: Settings, kind: 'static' },
   { to: '/team', label: 'Team Management', icon: Users, kind: 'static', teamLeadOnly: true },
 ]
 

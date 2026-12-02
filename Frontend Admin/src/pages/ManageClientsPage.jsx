@@ -8,6 +8,12 @@ import { listClientsApi } from '../services/dashboardApi'
 import { createClientApi } from '../services/managementApi'
 import { useAdminActionOtp } from '../hooks/useAdminActionOtp'
 import { AdminActionOtpModal } from '../components/management/AdminActionOtpModal'
+import {
+  DEFAULT_LOCALE,
+  DEFAULT_TIMEZONE,
+  LOCALE_OPTIONS,
+  listTimeZones,
+} from '../utils/userLocale'
 
 function slugify(value) {
   return String(value || '')
@@ -28,7 +34,10 @@ function ManageClientsPage() {
     slug: '',
     contact_email: '',
     contact_phone: '',
+    default_locale: DEFAULT_LOCALE,
+    default_timezone: DEFAULT_TIMEZONE,
   })
+  const timeZones = listTimeZones()
 
   const clientsQuery = useQuery({
     queryKey: ['manage-clients'],
@@ -42,7 +51,14 @@ function ManageClientsPage() {
       queryClient.invalidateQueries({ queryKey: ['manage-clients'] })
       queryClient.invalidateQueries({ queryKey: ['shell-clients'] })
       setCreateOpen(false)
-      setForm({ name: '', slug: '', contact_email: '', contact_phone: '' })
+      setForm({
+        name: '',
+        slug: '',
+        contact_email: '',
+        contact_phone: '',
+        default_locale: DEFAULT_LOCALE,
+        default_timezone: DEFAULT_TIMEZONE,
+      })
       setAlert({
         variant: 'success',
         title: 'Client created',
@@ -69,6 +85,8 @@ function ManageClientsPage() {
       slug: form.slug.trim(),
       contact_email: form.contact_email.trim(),
       contact_phone: form.contact_phone.trim() || null,
+      default_locale: form.default_locale,
+      default_timezone: form.default_timezone,
     }
     requestAdminAction((otpToken) =>
       createMutation.mutate({
@@ -197,6 +215,37 @@ function ManageClientsPage() {
               className="mt-1 h-11 w-full rounded-xl border border-blue-200/70 bg-white px-3 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15"
               placeholder="+1 555 0100"
             />
+          </div>
+          <div>
+            <label className="text-sm font-semibold text-slate-700">Default language</label>
+            <select
+              value={form.default_locale}
+              onChange={(e) => setForm((prev) => ({ ...prev, default_locale: e.target.value }))}
+              className="mt-1 h-11 w-full rounded-xl border border-blue-200/70 bg-white px-3 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15"
+            >
+              {LOCALE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-slate-500">
+              Applied to new users created under this client (they can change it later).
+            </p>
+          </div>
+          <div>
+            <label className="text-sm font-semibold text-slate-700">Default timezone</label>
+            <select
+              value={form.default_timezone}
+              onChange={(e) => setForm((prev) => ({ ...prev, default_timezone: e.target.value }))}
+              className="mt-1 h-11 w-full rounded-xl border border-blue-200/70 bg-white px-3 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15"
+            >
+              {timeZones.map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button

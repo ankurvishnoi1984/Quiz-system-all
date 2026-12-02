@@ -73,6 +73,16 @@ const User = sequelize.define(
       type: DataTypes.DATE,
       allowNull: true
     },
+    locale: {
+      type: DataTypes.STRING(16),
+      allowNull: false,
+      defaultValue: "en-US"
+    },
+    timezone: {
+      type: DataTypes.STRING(64),
+      allowNull: false,
+      defaultValue: "Asia/Kolkata"
+    },
     extra_participants: {
       type: DataTypes.INTEGER,
       allowNull: false,

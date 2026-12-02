@@ -1,6 +1,7 @@
 import { Calendar, Clock3, Play, Users } from 'lucide-react'
 import { BrandLogoPair } from '../../components/branding/BrandLogoPair'
 import { HeaderQuizTimer } from '../participant-session/components/HeaderQuizTimer'
+import { useUserLocale } from '../../hooks/useUserLocale'
 import { resolveSessionLogoUrl } from '../../utils/sessionLogo'
 import {
   formatScheduledDateForDisplay,
@@ -74,6 +75,7 @@ export function PresentSessionReadyLobby({
   quizTimeLimit = 0,
   className = '',
 }) {
+  const { locale } = useUserLocale()
   const sessionTitle = session?.title || 'Live session'
   const sessionLogoUrl = resolveSessionLogoUrl(session, 'present')
   const showAppLogo = session?.show_app_logo !== false
@@ -81,12 +83,12 @@ export function PresentSessionReadyLobby({
   const statusLabel = resolveStatusLabel(session, isSessionLive)
   const hasSchedule = Boolean(session?.scheduled_date || session?.scheduled_time)
   const dateLabel =
-    formatScheduledDateForDisplay(session?.scheduled_date) ||
+    formatScheduledDateForDisplay(session?.scheduled_date, { locale }) ||
     (session?.created_at
-      ? formatScheduledDateForDisplay(String(session.created_at).slice(0, 10))
+      ? formatScheduledDateForDisplay(String(session.created_at).slice(0, 10), { locale })
       : null) ||
     'Not scheduled'
-  const timeLabel = formatScheduledTimeForDisplay(session?.scheduled_time) || '—'
+  const timeLabel = formatScheduledTimeForDisplay(session?.scheduled_time, { locale }) || '—'
   const joined = Number(participantCount) || 0
   const live = Number(liveParticipantCount) || 0
   const showQuizTimer = Boolean(hasQuizCountdown)

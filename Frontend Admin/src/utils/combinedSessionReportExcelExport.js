@@ -1,11 +1,7 @@
 import ExcelJS from 'exceljs'
 import { joinTypeContactFields } from './analyticsQuestions'
 import { formatQuizSubmitTimeParticipant } from './quizResponseTime'
-
-function formatDateTime(value) {
-  if (!value) return '—'
-  return new Date(value).toLocaleString()
-}
+import { formatExcelDateTime, DEFAULT_LOCALE, DEFAULT_TIMEZONE } from './userLocale'
 
 function addKeyValueRows(sheet, rows, startRow = 1) {
   rows.forEach(([label, value], index) => {
@@ -145,10 +141,13 @@ export async function exportCombinedSessionReportExcel({
   showScore = true,
   rawResponseRows = [],
   emojiSummaryRows = [],
+  locale = DEFAULT_LOCALE,
+  timezone = DEFAULT_TIMEZONE,
 } = {}) {
   if (!summaryReport?.session) {
     throw new Error('Report data is missing')
   }
+  const formatDateTime = (value) => formatExcelDateTime(value, { locale, timezone })
 
   const joinType =
     summaryReport.session.join_type || participantsReport?.session?.join_type || null

@@ -1,5 +1,5 @@
 const { Op } = require("sequelize");
-const { Session } = require("../models");
+const { Session, User } = require("../models");
 const { buildAutoEndAt } = require("../utils/sessionDateTime");
 const { endSessionBySystem } = require("./session.service");
 const { logEvent, logError } = require("./error-log.service");
@@ -24,7 +24,14 @@ async function processDueAutoEndSessions() {
       status: { [Op.in]: ["live", "paused"] },
       auto_end_date: { [Op.ne]: null },
       auto_end_time: { [Op.ne]: null }
-    }
+    },
+    include: [
+      {
+        model: User,
+        attributes: ["user_id", "timezone"],
+        required: false
+      }
+    ]
   });
 
   const now = Date.now();

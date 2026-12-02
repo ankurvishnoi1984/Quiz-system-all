@@ -16,11 +16,14 @@ import {
   isPlanExpiringSoon,
 } from '../components/dashboard/PlanExpiredNotice'
 import { useAuthStore } from '../store/authStore'
+import { useUserLocale } from '../hooks/useUserLocale'
 import { getPlanAccountApi, getPlanUsageApi } from '../services/managementApi'
+import { formatPlanExpiryForDisplay } from '../utils/userLocale'
 
 function MyPlanPage() {
   const accessToken = useAuthStore((state) => state.accessToken)
   const user = useAuthStore((state) => state.user)
+  const { locale } = useUserLocale()
 
   const usageQuery = useQuery({
     queryKey: ['plan-usage'],
@@ -119,8 +122,9 @@ function MyPlanPage() {
               {usageQuery.data?.plan?.is_free
                 ? 'No end date'
                 : usageQuery.data?.plan_expired
-                  ? `Expired ${usageQuery.data.plan_expires_at || ''}`.trim()
-                  : usageQuery.data?.plan_expires_at || 'No end date'}
+                  ? `Expired ${formatPlanExpiryForDisplay(usageQuery.data.plan_expires_at, { locale }) || ''}`.trim()
+                  : formatPlanExpiryForDisplay(usageQuery.data?.plan_expires_at, { locale }) ||
+                    'No end date'}
             </dd>
           </div>
           <div className="bg-white px-4 py-3">
