@@ -1,19 +1,37 @@
 import { useEffect, useRef, useState } from 'react'
-import { FileUp, Loader2, X } from 'lucide-react'
+import { Download, FileUp, Loader2, X } from 'lucide-react'
 import { resolveQuestionMediaUrl } from '../../utils/questionMedia'
 import {
+  CERTIFICATE_BOX_HEIGHT_MAX,
+  CERTIFICATE_BOX_HEIGHT_MIN,
+  CERTIFICATE_BOX_WIDTH_MAX,
+  CERTIFICATE_BOX_WIDTH_MIN,
   CERTIFICATE_FONT_OPTIONS,
   CERTIFICATE_GOOGLE_FONTS_HREF,
   certificateFontStack,
+  getCertificateNameBoxStyle,
   normalizeCertificateLayout,
+  resolveCertificateNameFontPx,
 } from '../../utils/certificateFonts'
+import { downloadCertificatePreviewPng } from '../../utils/certificatePreviewDownload'
 import { useUserLocale } from '../../hooks/useUserLocale'
 
-const SAMPLE_NAME = 'Participant Name'
+const DEFAULT_SAMPLE_NAME = 'Participant Name'
 const CUSTOM_FAMILY = 'CertificateCustom'
 
+const RESIZE_HANDLES = [
+  { id: 'nw', className: 'left-0 top-0 -translate-x-1/2 -translate-y-1/2 cursor-nwse-resize' },
+  { id: 'n', className: 'left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 cursor-ns-resize' },
+  { id: 'ne', className: 'right-0 top-0 translate-x-1/2 -translate-y-1/2 cursor-nesw-resize' },
+  { id: 'e', className: 'right-0 top-1/2 translate-x-1/2 -translate-y-1/2 cursor-ew-resize' },
+  { id: 'se', className: 'right-0 bottom-0 translate-x-1/2 translate-y-1/2 cursor-nwse-resize' },
+  { id: 's', className: 'left-1/2 bottom-0 -translate-x-1/2 translate-y-1/2 cursor-ns-resize' },
+  { id: 'sw', className: 'left-0 bottom-0 -translate-x-1/2 translate-y-1/2 cursor-nesw-resize' },
+  { id: 'w', className: 'left-0 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize' },
+]
+
 /**
- * Drag-position name on certificate template + typography controls.
+ * Drag-position / resize name box on certificate template + typography controls.
  */
 export function CertificateLayoutEditor({
   enabled,
@@ -36,10 +54,21 @@ export function CertificateLayoutEditor({
   const templateInputRef = useRef(null)
   const fontInputRef = useRef(null)
   const stageRef = useRef(null)
-  const draggingRef = useRef(false)
+  const templateImgRef = useRef(null)
+  const dragRef = useRef(null)
+  const layoutRef = useRef(normalizeCertificateLayout(layout))
   const normalized = normalizeCertificateLayout(layout)
+  layoutRef.current = normalized
+
   const [fontsReady, setFontsReady] = useState(false)
   const [fontSizeDraft, setFontSizeDraft] = useState(String(normalized.font_size))
+  const [testName, setTestName] = useState(DEFAULT_SAMPLE_NAME)
+  const [templateNaturalWidth, setTemplateNaturalWidth] = useState(0)
+  const [templateNaturalHeight, setTemplateNaturalHeight] = useState(0)
+  const [stageWidth, setStageWidth] = useState(0)
+  const [downloadBusy, setDownloadBusy] = useState(false)
+  const [downloadError, setDownloadError] = useState('')
+  const [boxSelected, setBoxSelected] = useState(true)
 
   useEffect(() => {
     setFontSizeDraft(String(normalized.font_size))
@@ -81,21 +110,103 @@ export function CertificateLayoutEditor({
     return undefined
   }, [customFontUrl])
 
+  useEffect(() => {
+    const el = stageRef.current
+    if (!el || typeof ResizeObserver === 'undefined') return undefined
+    const sync = () => setStageWidth(el.clientWidth || 0)
+    sync()
+    const observer = new ResizeObserver(sync)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [templateUrl, enabled])
+
   const updateLayout = (patch) => {
-    onLayoutChange(normalizeCertificateLayout({ ...normalized, ...patch }))
+    onLayoutChange(normalizeCertificateLayout({ ...layoutRef.current, ...patch }))
   }
 
-  const setPositionFromPointer = (clientX, clientY) => {
+  const pointerToPercent = (clientX, clientY) => {
     const el = stageRef.current
-    if (!el) return
+    if (!el) return null
     const rect = el.getBoundingClientRect()
-    if (!rect.width || !rect.height) return
-    const x = ((clientX - rect.left) / rect.width) * 100
-    const y = ((clientY - rect.top) / rect.height) * 100
+    if (!rect.width || !rect.height) return null
+    return {
+      x: ((clientX - rect.left) / rect.width) * 100,
+      y: ((clientY - rect.top) / rect.height) * 100,
+      rect,
+    }
+  }
+
+  const startDrag = (mode, event) => {
+    event.preventDefault()
+    event.stopPropagation()
+    setBoxSelected(true)
+    const point = pointerToPercent(event.clientX, event.clientY)
+    if (!point) return
+    const current = layoutRef.current
+    dragRef.current = {
+      mode,
+      startX: point.x,
+      startY: point.y,
+      origin: { ...current },
+    }
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  }
+
+  const onStagePointerMove = (event) => {
+    const drag = dragRef.current
+    if (!drag) return
+    const point = pointerToPercent(event.clientX, event.clientY)
+    if (!point) return
+    const dx = point.x - drag.startX
+    const dy = point.y - drag.startY
+    const o = drag.origin
+
+    if (drag.mode === 'move') {
+      updateLayout({
+        x_percent: Math.min(100, Math.max(0, o.x_percent + dx)),
+        y_percent: Math.min(100, Math.max(0, o.y_percent + dy)),
+      })
+      return
+    }
+
+    let nextW = o.box_width_percent
+    let nextH = o.box_height_percent
+    let nextX = o.x_percent
+    let nextY = o.y_percent
+    const mode = drag.mode
+
+    if (mode.includes('e')) nextW = o.box_width_percent + dx
+    if (mode.includes('w')) {
+      nextW = o.box_width_percent - dx
+      if (o.text_align === 'center') nextX = o.x_percent + dx / 2
+      else if (o.text_align === 'left') nextX = o.x_percent + dx
+      // right align: anchor stays at right edge (x)
+    }
+    if (mode.includes('s')) nextH = o.box_height_percent + dy
+    if (mode.includes('n')) {
+      nextH = o.box_height_percent - dy
+      nextY = o.y_percent + dy / 2
+    }
+
+    nextW = Math.min(
+      CERTIFICATE_BOX_WIDTH_MAX,
+      Math.max(CERTIFICATE_BOX_WIDTH_MIN, Math.round(nextW)),
+    )
+    nextH = Math.min(
+      CERTIFICATE_BOX_HEIGHT_MAX,
+      Math.max(CERTIFICATE_BOX_HEIGHT_MIN, Math.round(nextH)),
+    )
+
     updateLayout({
-      x_percent: Math.min(100, Math.max(0, x)),
-      y_percent: Math.min(100, Math.max(0, y)),
+      box_width_percent: nextW,
+      box_height_percent: nextH,
+      x_percent: Math.min(100, Math.max(0, nextX)),
+      y_percent: Math.min(100, Math.max(0, nextY)),
     })
+  }
+
+  const endDrag = () => {
+    dragRef.current = null
   }
 
   const usingCustom =
@@ -106,6 +217,37 @@ export function CertificateLayoutEditor({
     CUSTOM_FAMILY,
   )
   const previewSrc = resolveQuestionMediaUrl(templateUrl)
+  const previewName = String(testName || '').trim() || DEFAULT_SAMPLE_NAME
+  const resolvedTemplatePx = resolveCertificateNameFontPx({
+    fontSize: normalized.font_size,
+    templateWidth: templateNaturalWidth || undefined,
+    templateHeight: templateNaturalHeight || undefined,
+    text: previewName,
+    boxWidthPercent: normalized.box_width_percent,
+    boxHeightPercent: normalized.box_height_percent,
+  })
+  const previewScale =
+    templateNaturalWidth > 0 && stageWidth > 0 ? stageWidth / templateNaturalWidth : 0.35
+  const previewFontPx = Math.max(8, resolvedTemplatePx * previewScale)
+  const boxStyle = getCertificateNameBoxStyle(normalized)
+
+  const handleDownloadPreview = async () => {
+    if (downloadBusy || !previewSrc) return
+    setDownloadBusy(true)
+    setDownloadError('')
+    try {
+      await downloadCertificatePreviewPng({
+        templateUrl,
+        customFontUrl,
+        layout: normalized,
+        participantName: previewName,
+      })
+    } catch (error) {
+      setDownloadError(error?.message || 'Could not download certificate preview.')
+    } finally {
+      setDownloadBusy(false)
+    }
+  }
 
   return (
     <div className="space-y-3 rounded-xl border border-amber-200/80 bg-amber-50/40 p-3">
@@ -158,7 +300,11 @@ export function CertificateLayoutEditor({
                 <button
                   type="button"
                   disabled={templateUploading}
-                  onClick={onTemplateClear}
+                  onClick={() => {
+                    setTemplateNaturalWidth(0)
+                    setTemplateNaturalHeight(0)
+                    onTemplateClear()
+                  }}
                   className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 text-sm font-semibold text-red-700 transition hover:bg-red-50"
                 >
                   <X className="size-4" />
@@ -174,52 +320,128 @@ export function CertificateLayoutEditor({
           {previewSrc ? (
             <>
               <div className="rounded-xl border border-blue-200/70 bg-white px-3 py-3">
-                <p className="text-sm font-semibold text-slate-700">Name position</p>
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-700">Name box</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Drag the box to move it. Pull the corners or edges to resize. Click outside the
+                      box to hide guides; click the name again to edit.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={downloadBusy}
+                    onClick={() => void handleDownloadPreview()}
+                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-blue-200/70 bg-navy-900 px-3 text-sm font-semibold text-white transition hover:bg-navy-800 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {downloadBusy ? (
+                      <Loader2 className="size-4 animate-spin" />
+                    ) : (
+                      <Download className="size-4" />
+                    )}
+                    Download preview
+                  </button>
+                </div>
+
+                <label className="mt-3 block text-sm font-semibold text-slate-700" htmlFor="cert-test-name">
+                  Test name
+                </label>
+                <input
+                  id="cert-test-name"
+                  type="text"
+                  value={testName}
+                  onChange={(event) => setTestName(event.target.value)}
+                  placeholder={DEFAULT_SAMPLE_NAME}
+                  className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/15"
+                />
                 <p className="mt-1 text-xs text-slate-500">
-                  Drag the name on the preview to set where it appears on the certificate.
+                  Not saved with the session — only for preview and download testing.
                 </p>
+                {downloadError ? (
+                  <p className="mt-1.5 text-xs font-semibold text-red-700">{downloadError}</p>
+                ) : null}
+
                 <div
                   ref={stageRef}
                   className="relative mt-3 w-full select-none overflow-hidden rounded-lg border border-slate-200 bg-slate-100"
                   onPointerDown={(event) => {
-                    draggingRef.current = true
-                    event.currentTarget.setPointerCapture?.(event.pointerId)
-                    setPositionFromPointer(event.clientX, event.clientY)
+                    if (!event.target.closest?.('[data-cert-name-box]')) {
+                      setBoxSelected(false)
+                    }
                   }}
-                  onPointerMove={(event) => {
-                    if (!draggingRef.current) return
-                    setPositionFromPointer(event.clientX, event.clientY)
-                  }}
-                  onPointerUp={() => {
-                    draggingRef.current = false
-                  }}
-                  onPointerCancel={() => {
-                    draggingRef.current = false
-                  }}
+                  onPointerMove={onStagePointerMove}
+                  onPointerUp={endDrag}
+                  onPointerCancel={endDrag}
                 >
                   <img
+                    ref={templateImgRef}
                     src={previewSrc}
                     alt="Certificate template preview"
                     className="pointer-events-none block w-full object-contain"
                     draggable={false}
-                  />
-                  <div
-                    className="pointer-events-none absolute max-w-[90%] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded px-2 py-1"
-                    style={{
-                      left: `${normalized.x_percent}%`,
-                      top: `${normalized.y_percent}%`,
-                      color: normalized.color,
-                      fontFamily: fontStack,
-                      fontSize: `clamp(12px, ${normalized.font_size * 0.35}px, ${normalized.font_size}px)`,
-                      fontWeight: normalized.font_weight,
-                      textAlign: normalized.text_align,
-                      textShadow: '0 1px 2px rgba(255,255,255,0.65)',
-                      opacity: fontsReady || !CERTIFICATE_FONT_OPTIONS.find((f) => f.id === normalized.font_family)?.google ? 1 : 0.85,
+                    onLoad={(event) => {
+                      setTemplateNaturalWidth(event.currentTarget.naturalWidth || 0)
+                      setTemplateNaturalHeight(event.currentTarget.naturalHeight || 0)
+                      if (stageRef.current) {
+                        setStageWidth(stageRef.current.clientWidth || 0)
+                      }
                     }}
+                  />
+
+                  <div
+                    data-cert-name-box
+                    className={`absolute transition-colors ${
+                      boxSelected
+                        ? 'border-2 border-sky-500/90 bg-sky-400/10 shadow-[0_0_0_1px_rgba(14,165,233,0.35)]'
+                        : 'border border-transparent bg-transparent'
+                    }`}
+                    style={boxStyle}
+                    onPointerDown={(event) => startDrag('move', event)}
                   >
-                    {SAMPLE_NAME}
+                    <div
+                      className="flex h-full w-full items-center overflow-hidden px-1"
+                      style={{
+                        justifyContent:
+                          normalized.text_align === 'left'
+                            ? 'flex-start'
+                            : normalized.text_align === 'right'
+                              ? 'flex-end'
+                              : 'center',
+                        color: normalized.color,
+                        fontFamily: fontStack,
+                        fontSize: `${previewFontPx}px`,
+                        fontWeight: normalized.font_weight,
+                        textAlign: normalized.text_align,
+                        textShadow: '0 1px 2px rgba(255,255,255,0.65)',
+                        whiteSpace: 'nowrap',
+                        opacity:
+                          fontsReady ||
+                          !CERTIFICATE_FONT_OPTIONS.find((f) => f.id === normalized.font_family)
+                            ?.google
+                            ? 1
+                            : 0.85,
+                      }}
+                    >
+                      {previewName}
+                    </div>
+
+                    {boxSelected
+                      ? RESIZE_HANDLES.map((handle) => (
+                          <button
+                            key={handle.id}
+                            type="button"
+                            aria-label={`Resize ${handle.id}`}
+                            className={`absolute z-10 size-3 rounded-sm border border-white bg-sky-600 shadow ${handle.className}`}
+                            onPointerDown={(event) => startDrag(handle.id, event)}
+                          />
+                        ))
+                      : null}
                   </div>
                 </div>
+                <p className="mt-2 text-xs text-slate-500">
+                  Box {normalized.box_width_percent}% × {normalized.box_height_percent}% of the
+                  certificate.
+                </p>
               </div>
 
               <div className="grid gap-3 rounded-xl border border-blue-200/70 bg-white px-3 py-3 md:grid-cols-2">
@@ -252,7 +474,7 @@ export function CertificateLayoutEditor({
 
                 <div>
                   <label className="text-sm font-semibold text-slate-700" htmlFor="cert-font-size">
-                    Font size
+                    Max font size
                   </label>
                   <input
                     id="cert-font-size"
@@ -287,7 +509,9 @@ export function CertificateLayoutEditor({
                     }}
                     className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm"
                   />
-                  <p className="mt-1 text-xs text-slate-500">Enter any number from 1 to 100.</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Starting size; long names shrink to stay inside the box.
+                  </p>
                 </div>
                 <div>
                   <label className="text-sm font-semibold text-slate-700" htmlFor="cert-font-weight">

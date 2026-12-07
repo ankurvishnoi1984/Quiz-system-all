@@ -4,7 +4,8 @@ const path = require("path");
 const sharp = require("sharp");
 const { Session, Participant } = require("../models");
 const {
-  normalizeCertificateNameLayout
+  normalizeCertificateNameLayout,
+  resolveCertificateNameFontPx
 } = require("../utils/certificateLayout");
 
 function createError(message, statusCode, code = null) {
@@ -116,6 +117,14 @@ async function renderCertificatePng({ session, participantName }) {
   );
   const safeName = escapeXml(participantName);
   const weight = layout.font_weight === "bold" ? "700" : layout.font_weight;
+  const fontPx = resolveCertificateNameFontPx({
+    fontSize: layout.font_size,
+    templateWidth: width,
+    templateHeight: height,
+    text: participantName,
+    boxWidthPercent: layout.box_width_percent,
+    boxHeightPercent: layout.box_height_percent
+  });
 
   const svg = Buffer.from(
     `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
@@ -123,7 +132,7 @@ async function renderCertificatePng({ session, participantName }) {
         ${fontFace}
         .name {
           font-family: '${escapeXml(family)}', Georgia, serif;
-          font-size: ${layout.font_size}px;
+          font-size: ${fontPx}px;
           font-weight: ${escapeXml(weight)};
           fill: ${escapeXml(layout.color)};
         }
