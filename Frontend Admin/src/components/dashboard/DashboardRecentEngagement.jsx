@@ -2,9 +2,12 @@ import { useMemo } from 'react'
 import { buildRecentSessionEngagement } from '../../utils/dashboardMetrics'
 
 const STATUS_STYLES = {
-  Draft: 'bg-slate-100 text-slate-700',
-  Live: 'bg-emerald-100 text-emerald-800',
-  Completed: 'bg-navy-100 text-navy-800',
+  Upcoming: 'bg-slate-100 text-slate-700',
+  Ongoing: 'bg-rose-100 text-rose-800',
+  Previous: 'bg-emerald-100 text-emerald-800',
+  draft: 'bg-slate-100 text-slate-700',
+  live: 'bg-rose-100 text-rose-800',
+  completed: 'bg-emerald-100 text-emerald-800',
 }
 
 function EngagementRow({ row }) {
@@ -21,7 +24,7 @@ function EngagementRow({ row }) {
         </div>
         <span
           className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-            STATUS_STYLES[row.status] || STATUS_STYLES.Draft
+            STATUS_STYLES[row.status] || STATUS_STYLES[row.statusKey] || STATUS_STYLES.Upcoming
           }`}
         >
           {row.status}

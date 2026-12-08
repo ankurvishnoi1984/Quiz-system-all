@@ -42,7 +42,19 @@ import { isWebsiteSignupHost } from '../utils/websiteSignupHost'
 import { hasRight } from '../utils/userRights'
 import { canSelectDepartmentOnCreate as canSelectDepartmentForUser } from '../utils/adminRoles'
 
-const tabItems = ['All', 'Draft', 'Live', 'Completed']
+const tabItems = [
+  { id: 'all', label: 'All' },
+  { id: 'draft', label: 'Upcoming' },
+  { id: 'live', label: 'Ongoing' },
+  { id: 'completed', label: 'Previous' },
+]
+
+const STATUS_DISPLAY = {
+  draft: { statusKey: 'draft', statusLabel: 'Upcoming' },
+  live: { statusKey: 'live', statusLabel: 'Ongoing' },
+  paused: { statusKey: 'live', statusLabel: 'Ongoing' },
+  completed: { statusKey: 'completed', statusLabel: 'Previous' },
+}
 
 function DashboardPage() {
   const accessToken = useAuthStore((state) => state.accessToken)
@@ -50,7 +62,7 @@ function DashboardPage() {
   const { active: tourActive, step: tourStep, continueAfterSessionCreated } = useHostOnboarding()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [tab, setTab] = useState('All')
+  const [tab, setTab] = useState('all')
   const [search, setSearch] = useState('')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
@@ -367,36 +379,39 @@ function DashboardPage() {
   }, [sessionsQuery.data, accessToken])
 
   const sessions = useMemo(() => {
-    const statusLabel = {
-      draft: 'Draft',
-      live: 'Live',
-      paused: 'Live',
-      completed: 'Completed',
-    }
-
     const departmentsById = new Map(departments.map((d) => [String(d.dept_id), d.name]))
 
     return (sessionsQuery.data || [])
       .filter((session) => session.status !== 'archived')
-      .map((session) => ({
-      ...session,
-      id: session.session_id,
-      date: (session.created_at || '').slice(0, 10),
-      status: statusLabel[session.status] || 'Draft',
-      participants: liveSessionMetrics[session.session_id]?.participants_count ?? session.participants_count ?? 0,
-      questionCount: Number(session.question_count ?? 0),
-      progress:
-        session.status === 'completed'
-          ? 100
-          : liveSessionMetrics[session.session_id]?.completion_progress ?? session.completion_progress ?? 0,
-      tags: ['Quiz'],
-      department: departmentsById.get(String(session.dept_id)) || `Department ${session.dept_id}`,
-    }))
+      .map((session) => {
+        const display = STATUS_DISPLAY[session.status] || STATUS_DISPLAY.draft
+        return {
+          ...session,
+          id: session.session_id,
+          date: (session.created_at || '').slice(0, 10),
+          statusKey: display.statusKey,
+          statusLabel: display.statusLabel,
+          participants:
+            liveSessionMetrics[session.session_id]?.participants_count ??
+            session.participants_count ??
+            0,
+          questionCount: Number(session.question_count ?? 0),
+          progress:
+            session.status === 'completed'
+              ? 100
+              : liveSessionMetrics[session.session_id]?.completion_progress ??
+                session.completion_progress ??
+                0,
+          tags: ['Quiz'],
+          department:
+            departmentsById.get(String(session.dept_id)) || `Department ${session.dept_id}`,
+        }
+      })
   }, [sessionsQuery.data, departments, liveSessionMetrics])
 
   const filtered = useMemo(() => {
     return sessions
-      .filter((s) => (tab === 'All' ? true : s.status === tab))
+      .filter((s) => (tab === 'all' ? true : s.statusKey === tab))
       .filter((s) => (debouncedSearch ? s.title.toLowerCase().includes(debouncedSearch) : true))
       .filter((s) => {
         if (!fromDate && !toDate) return true
@@ -413,7 +428,7 @@ function DashboardPage() {
   const handleAction = (action, session) => {
     if (action === 'delete') {
       if (!canManageSessions) return
-      if (session.status === 'Live') return
+      if (session.statusKey === 'live') return
       setDeleteConfirmSession(session)
       return
     }
@@ -455,9 +470,9 @@ function DashboardPage() {
     }
     if (action === 'launch') {
       if (!canPresent) return
-      if (session.status === 'Completed') return
+      if (session.statusKey === 'completed') return
       const goLive = () => navigate(`/live?session=${encodeURIComponent(session.id)}`)
-      if (session.status === 'Draft') {
+      if (session.statusKey === 'draft') {
         if (!canManageSessions) return
         if (Number(session.questionCount ?? session.question_count ?? 0) <= 0) {
           setSessionAlert({
@@ -1101,10 +1116,13 @@ function DashboardPage() {
           ? Participants will also be removed so they can join again. Question content is kept, but
           Activate / Deactivate and reveal state are cleared. The session moves back to Draft.
         </p>
-        {resetConfirmSession?.status === 'Live' || resetConfirmSession?.status === 'Paused' ? (
+        {resetConfirmSession?.statusKey === 'live' ||
+        resetConfirmSession?.status === 'live' ||
+        resetConfirmSession?.status === 'paused' ? (
           <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
-            This session is currently {String(resetConfirmSession.status).toLowerCase()}. Connected
-            participants will be disconnected and the session will return to Draft.
+            This session is currently{' '}
+            {String(resetConfirmSession.status || 'live').toLowerCase()}. Connected participants
+            will be disconnected and the session will return to Draft.
           </p>
         ) : (
           <p className="mt-3 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-medium text-navy-800">

@@ -1,14 +1,27 @@
 const STATUS_LABELS = {
-  draft: 'Draft',
-  live: 'Live',
-  paused: 'Live',
-  completed: 'Completed',
+  draft: 'Upcoming',
+  live: 'Ongoing',
+  paused: 'Ongoing',
+  completed: 'Previous',
 }
 
 const STATUS_CHART_COLORS = {
-  Draft: '#94A3B8',
-  Live: '#10B981',
-  Completed: '#1B4B6B',
+  Upcoming: '#94A3B8',
+  Ongoing: '#F43F5E',
+  Previous: '#059669',
+}
+
+function resolveStatusKey(session) {
+  if (session?.statusKey === 'draft' || session?.statusKey === 'live' || session?.statusKey === 'completed') {
+    return session.statusKey
+  }
+  const raw = String(session?.status || '')
+    .trim()
+    .toLowerCase()
+  if (raw === 'live' || raw === 'paused' || raw === 'ongoing') return 'live'
+  if (raw === 'completed' || raw === 'previous') return 'completed'
+  if (raw === 'draft' || raw === 'upcoming') return 'draft'
+  return 'draft'
 }
 
 function startOfWeek(date) {
@@ -62,9 +75,10 @@ export function buildWeeklyBuckets(sessions, weekCount = 8) {
 }
 
 export function buildStatusChartData(sessions) {
-  const counts = { Draft: 0, Live: 0, Completed: 0 }
+  const counts = { Upcoming: 0, Ongoing: 0, Previous: 0 }
   sessions.forEach((session) => {
-    const label = STATUS_LABELS[session.status] || session.status
+    const key = resolveStatusKey(session)
+    const label = STATUS_LABELS[key] || 'Upcoming'
     if (label in counts) counts[label] += 1
   })
 
@@ -89,13 +103,15 @@ export function buildRecentSessionEngagement(sessions, limit = 6) {
       const participants = Number(session.participants ?? session.participants_count ?? 0)
       const completed = Number(session.completed_participants ?? 0)
       const completion = Number(session.progress ?? session.completion_progress ?? 0)
-      const status = STATUS_LABELS[session.status] || session.status || 'Draft'
+      const statusKey = resolveStatusKey(session)
+      const status = STATUS_LABELS[statusKey] || 'Upcoming'
       const createdAt = getSessionDate(session)
 
       return {
         id: session.id || session.session_id,
         title: session.title || 'Untitled',
         status,
+        statusKey,
         participants,
         completed,
         completion,
@@ -155,11 +171,11 @@ export function buildDashboardStats(sessions) {
     0,
   )
 
-  const activeSessions = sessions.filter((session) => session.status === 'Live').length
+  const activeSessions = sessions.filter((session) => resolveStatusKey(session) === 'live').length
 
   const engagementSessions = sessions.filter(
     (session) =>
-      (session.status === 'Live' || session.status === 'Completed') &&
+      (resolveStatusKey(session) === 'live' || resolveStatusKey(session) === 'completed') &&
       Number(session.participants ?? session.participants_count ?? 0) > 0,
   )
   const avgCompletionRate = engagementSessions.length

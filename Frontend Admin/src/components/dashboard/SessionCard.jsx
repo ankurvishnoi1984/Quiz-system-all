@@ -2,30 +2,49 @@ import { BarChart3, Copy, LayoutList, Pencil, Rocket, RotateCcw, Share2, Trash2 
 import { useMemo } from 'react'
 import KebabMenu from '../ui/KebabMenu'
 
-function StatusBadge({ status }) {
-  const styles = {
-    Draft: 'bg-slate-100 text-slate-700 border-slate-200',
-    Live: 'bg-red-50 text-red-700 border-red-200 animate-pulse',
-    Completed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  }
+const CARD_SURFACE = {
+  draft: 'border-slate-200/90 bg-slate-50/90 shadow-slate-900/5 hover:shadow-slate-900/10 border-l-4 border-l-slate-400',
+  live: 'border-rose-200/80 bg-rose-50/80 shadow-rose-900/5 hover:shadow-rose-900/10 border-l-4 border-l-rose-500',
+  completed:
+    'border-emerald-200/80 bg-emerald-50/70 shadow-emerald-900/5 hover:shadow-emerald-900/10 border-l-4 border-l-emerald-500',
+}
+
+const BADGE_STYLES = {
+  draft: 'bg-slate-100 text-slate-700 border-slate-200',
+  live: 'bg-rose-50 text-rose-700 border-rose-200 animate-pulse',
+  completed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+}
+
+function StatusBadge({ statusKey, statusLabel }) {
+  const key = statusKey || 'draft'
   return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${styles[status] ?? styles.Draft}`}>
-      {status}
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+        BADGE_STYLES[key] ?? BADGE_STYLES.draft
+      }`}
+    >
+      {statusLabel || 'Upcoming'}
     </span>
   )
 }
 
 function Tag({ children }) {
-  return <span className="rounded-full bg-blue-50 px-2 py-1 text-[11px] font-semibold text-navy-700">{children}</span>
+  return (
+    <span className="rounded-full bg-blue-50 px-2 py-1 text-[11px] font-semibold text-navy-700">
+      {children}
+    </span>
+  )
 }
 
 function ProgressPill({ value, isLive }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-100">
-        <div 
-          className={`h-full bg-linear-to-r from-navy-600 to-navy-500 transition-all duration-500 ${isLive ? 'animate-pulse' : ''}`} 
-          style={{ width: `${Math.max(2, Math.min(100, value))}%` }} 
+      <div className="h-2 w-24 overflow-hidden rounded-full bg-white/80">
+        <div
+          className={`h-full bg-linear-to-r from-navy-600 to-navy-500 transition-all duration-500 ${
+            isLive ? 'animate-pulse' : ''
+          }`}
+          style={{ width: `${Math.max(2, Math.min(100, value))}%` }}
         />
       </div>
       <span className="text-xs font-semibold text-slate-600">{value}%</span>
@@ -45,18 +64,20 @@ function SessionCard({
   canAnalytics = true,
 }) {
   const description = String(session.description || '').trim()
+  const statusKey = session.statusKey || 'draft'
+  const statusLabel = session.statusLabel || 'Upcoming'
 
   const preview = useMemo(() => {
     const labels = session.tags?.join(', ') || 'Quiz'
-    const base = `${labels} • ${session.participants} participants • Status: ${session.status}`
+    const base = `${labels} • ${session.participants} participants • Status: ${statusLabel}`
     if (!description) return base
     const snippet =
       description.length > 80 ? `${description.slice(0, 80).trim()}…` : description
     return `${base} • ${snippet}`
-  }, [description, session.participants, session.status, session.tags])
+  }, [description, session.participants, session.tags, statusLabel])
 
-  const isLive = session.status === 'Live'
-  const isCompleted = session.status === 'Completed'
+  const isLive = statusKey === 'live'
+  const isCompleted = statusKey === 'completed'
   const launchDisabled = isCompleted || planLocked
   const launchTitle = isCompleted
     ? 'This session has ended'
@@ -145,22 +166,17 @@ function SessionCard({
   ])
 
   const showLaunch = canPresent && (isLive || canSessions)
+  const surface = CARD_SURFACE[statusKey] || CARD_SURFACE.draft
 
   return (
     <div
-      className="group relative z-0 overflow-visible rounded-2xl border border-blue-200/70 bg-white/90 p-4 shadow-sm shadow-blue-900/5 backdrop-blur transition hover:z-20 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-blue-900/10"
+      className={`group relative z-0 overflow-visible rounded-2xl border p-4 shadow-sm backdrop-blur transition hover:z-20 hover:-translate-y-0.5 hover:shadow-lg ${surface}`}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <p className="truncate text-base font-semibold text-navy-900">{session.title}</p>
-            <StatusBadge status={session.status} />
-            {isLive && (
-              <span className="flex items-center gap-1 rounded-full bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700">
-                <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse" />
-                Live
-              </span>
-            )}
+            <StatusBadge statusKey={statusKey} statusLabel={statusLabel} />
           </div>
           <p className="mt-1 text-sm text-slate-600">Created: {session.date}</p>
           {description ? (
