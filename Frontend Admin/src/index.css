@@ -283,19 +283,27 @@
     color: var(--pt-badge-fg) !important;
   }
 
-  /* Correct / wrong reveal colors stay fixed (never themed) */
+  /*
+   * Correct / wrong reveal — mixed brand pattern (never themed).
+   * Correct: green meaning + brand-blue border + green left rail (not flat Slido green).
+   * Wrong: logo red left rail + soft warm wash.
+   */
   .quiz-option-reveal--correct {
-    border-color: #10b981 !important;
-    background: #ecfdf5 !important;
-    color: #064e3b !important;
-    box-shadow: 0 0 0 1px #a7f3d0 !important;
+    border-color: rgba(19, 101, 176, 0.45) !important;
+    border-left-width: 5px !important;
+    border-left-color: #1b8a5a !important;
+    background: linear-gradient(135deg, #edf8f1 0%, #eef6fb 55%, #f8fbfd 100%) !important;
+    color: #14532d !important;
+    box-shadow: 0 0 0 1px rgba(19, 101, 176, 0.16) !important;
   }
 
   .quiz-option-reveal--wrong {
-    border-color: #ef4444 !important;
-    background: #fef2f2 !important;
-    color: #7f1d1d !important;
-    box-shadow: 0 0 0 1px #fecaca !important;
+    border-color: rgba(220, 34, 45, 0.35) !important;
+    border-left-width: 5px !important;
+    border-left-color: #dc222d !important;
+    background: linear-gradient(135deg, #fbf1f2 0%, #f8f7f7 70%, #ffffff 100%) !important;
+    color: #8f161e !important;
+    box-shadow: 0 0 0 1px rgba(220, 34, 45, 0.12) !important;
   }
 
   .quiz-option-reveal--muted {

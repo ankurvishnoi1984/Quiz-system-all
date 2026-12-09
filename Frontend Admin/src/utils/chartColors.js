@@ -6,12 +6,12 @@ export const CHART_COLORS = [
   '#7C3AED',
   '#0369A1',
   '#EA580C',
-  '#059669',
+  '#1B8A5A',
 ]
 
 export const TRUE_FALSE_CHART_COLORS = {
-  true: '#059669',
-  false: '#E11D48',
+  true: '#1B8A5A',
+  false: '#DC222D',
 }
 
 export const CHART_TOOLTIP_STYLE = {

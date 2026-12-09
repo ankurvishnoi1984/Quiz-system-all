@@ -1,13 +1,23 @@
 import { Check } from 'lucide-react'
 import { questionSupportsAnswerReveal } from '../../utils/answerReveal'
+import {
+  ANSWER_CORRECT,
+  ANSWER_CORRECT_SOLID,
+  ANSWER_CORRECT_SURFACE,
+  ANSWER_CORRECT_SURFACE_STRONG,
+  ANSWER_CORRECT_TEXT,
+  ANSWER_CORRECT_TEXT_MUTED,
+} from '../../utils/answerRevealColors'
 import { getCorrectOptionsForQuestion, getPresentOptionColor } from '../../utils/livePresentation'
 
-export const CORRECT_STROKE = '#047857'
+export const CORRECT_STROKE = ANSWER_CORRECT.stroke
 
 export function PresentAnswerRevealBadge() {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[clamp(0.7rem,1.2vw,0.8rem)] font-semibold text-emerald-800">
-      <span className="grid size-5 place-items-center rounded-full bg-emerald-500 text-white">
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[clamp(0.7rem,1.2vw,0.8rem)] font-semibold ${ANSWER_CORRECT_SURFACE} ${ANSWER_CORRECT_TEXT}`}
+    >
+      <span className={`grid size-5 place-items-center rounded-full ${ANSWER_CORRECT_SOLID}`}>
         <Check className="size-3" strokeWidth={3} aria-hidden />
       </span>
       Key shown
@@ -58,19 +68,21 @@ export function PresentMatchKey({ question }) {
         {rows.map((row, idx) => (
           <div
             key={row.id ?? idx}
-            className="quiz-row-in flex flex-wrap items-center gap-3 rounded-xl border border-emerald-300/90 bg-emerald-50/90 px-4 py-3"
+            className={`quiz-row-in flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 ${ANSWER_CORRECT_SURFACE_STRONG}`}
             style={{ animationDelay: `${idx * 70}ms` }}
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-600 text-white shadow-sm">
+            <span className={`grid size-9 shrink-0 place-items-center rounded-lg shadow-sm ${ANSWER_CORRECT_SOLID}`}>
               <Check className="size-5" strokeWidth={3} />
             </span>
             <p className="min-w-0 flex-1 text-[clamp(0.95rem,1.6vw,1.15rem)] font-semibold text-navy-900">
               {row.left}
             </p>
-            <span className="text-emerald-600" aria-hidden>
+            <span className={ANSWER_CORRECT_TEXT_MUTED} aria-hidden>
               →
             </span>
-            <p className="min-w-0 flex-1 text-[clamp(0.95rem,1.6vw,1.15rem)] font-semibold text-emerald-900">
+            <p
+              className={`min-w-0 flex-1 text-[clamp(0.95rem,1.6vw,1.15rem)] font-semibold ${ANSWER_CORRECT_TEXT}`}
+            >
               {row.right}
             </p>
           </div>
@@ -131,15 +143,13 @@ function PresentOptionRows({
           <div
             key={row.key}
             className={`quiz-row-in flex items-start gap-3 rounded-xl border px-4 py-3 transition-colors ${
-              highlight
-                ? 'border-emerald-400/90 bg-emerald-50/90'
-                : 'border-slate-200/90 bg-white/80'
+              highlight ? ANSWER_CORRECT_SURFACE_STRONG : 'border-slate-200/90 bg-white/80'
             }`}
             style={{ animationDelay: `${idx * 50}ms` }}
           >
             <span
               className="grid size-9 shrink-0 place-items-center rounded-lg text-sm font-bold text-white shadow-sm"
-              style={{ backgroundColor: highlight ? '#059669' : row.color }}
+              style={{ backgroundColor: highlight ? ANSWER_CORRECT.strong : row.color }}
               aria-hidden
             >
               {highlight ? <Check className="size-5" strokeWidth={3} /> : row.letter}
@@ -147,7 +157,7 @@ function PresentOptionRows({
             <div className="min-w-0 flex-1">
               <p
                 className={`break-words text-[clamp(0.95rem,1.6vw,1.15rem)] font-semibold leading-snug ${
-                  highlight ? 'text-emerald-900' : 'text-slate-700'
+                  highlight ? ANSWER_CORRECT_TEXT : 'text-slate-700'
                 }`}
               >
                 {row.text}
@@ -159,7 +169,9 @@ function PresentOptionRows({
               ) : null}
             </div>
             {highlight ? (
-              <span className="shrink-0 pt-1 text-[clamp(0.65rem,1vw,0.75rem)] font-bold uppercase tracking-wide text-emerald-600">
+              <span
+                className={`shrink-0 pt-1 text-[clamp(0.65rem,1vw,0.75rem)] font-bold uppercase tracking-wide ${ANSWER_CORRECT_TEXT_MUTED}`}
+              >
                 Correct
               </span>
             ) : null}
@@ -252,7 +264,7 @@ export function shouldShowAnswerRevealUi(question) {
   return getCorrectOptionsForQuestion(question).length > 0
 }
 
-/** Green tick badge above the correct bar(s), including zero-response bars. */
+/** Mixed green + brand-blue tick badge above the correct bar(s). */
 export { BarCorrectTickLabel as PresentCorrectBarLabel } from '../../components/charts/BarValueLabels'
 
 /** Option label only on axis — correct mark stays on the bar top to avoid overlap. */

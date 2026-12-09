@@ -564,7 +564,7 @@ function TrueFalseOptionsEditor({ question, quizMode, onChange, structureLocked,
               structureLocked || !quizMode
                 ? 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-500'
                 : opt.isCorrect
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  ? 'border-[#1365B0]/40 border-l-[4px] border-l-[#1B8A5A] bg-[linear-gradient(135deg,#EDF8F1_0%,#EEF6FB_100%)] text-[#14532D]'
                   : 'border-blue-200/70 bg-white text-slate-700 hover:bg-blue-50'
             }`}
           >
@@ -776,7 +776,7 @@ function OptionsEditor({ question, quizMode, onChange, structureLocked, hideCorr
               ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500'
               : quizMode
                 ? opt.isCorrect
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                  ? 'border-[#1365B0]/40 border-l-[4px] border-l-[#1B8A5A] bg-[linear-gradient(135deg,#EDF8F1_0%,#EEF6FB_100%)] text-[#14532D]'
                   : 'border-blue-200/70 bg-white text-slate-700 hover:bg-blue-50'
                 : 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-500'
           }`}
@@ -856,7 +856,7 @@ function OptionsEditor({ question, quizMode, onChange, structureLocked, hideCorr
                         className={`inline-flex h-10 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition ${
                           quizMode
                             ? opt.isCorrect
-                              ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                              ? 'border-[#1365B0]/40 border-l-[4px] border-l-[#1B8A5A] bg-[linear-gradient(135deg,#EDF8F1_0%,#EEF6FB_100%)] text-[#14532D]'
                               : 'border-blue-200/70 bg-white text-slate-700 hover:bg-blue-50'
                             : 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-500'
                         }`}

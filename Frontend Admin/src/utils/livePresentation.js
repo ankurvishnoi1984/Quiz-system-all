@@ -11,15 +11,15 @@ export const PRESENT_OPTION_COLORS = [
   '#0891B2',
   '#7C3AED',
   '#EA580C',
-  '#059669',
+  '#1B8A5A',
   '#DB2777',
 ]
 
 export function getPresentOptionColor(name, index, rawType) {
   if (rawType === 'true_false') {
     const key = String(name).trim().toLowerCase()
-    if (key === 'true') return '#16A34A'
-    if (key === 'false') return '#DC2626'
+    if (key === 'true') return '#1B8A5A'
+    if (key === 'false') return '#DC222D'
   }
   return PRESENT_OPTION_COLORS[index % PRESENT_OPTION_COLORS.length]
 }

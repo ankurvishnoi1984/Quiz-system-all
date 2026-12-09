@@ -3,6 +3,12 @@ import { CheckCircle2, CircleDashed, ListChecks, Pencil } from 'lucide-react'
 import { QuestionMedia } from '../../../components/participant-session/QuestionMedia'
 import { FitText } from '../../../components/ui/FitText'
 import { useParticipantSubmitVisibleDensity } from '../../../hooks/useParticipantSubmitVisibleDensity'
+import {
+  ANSWER_CORRECT_SURFACE,
+  ANSWER_CORRECT_TEXT,
+  ANSWER_WRONG_SURFACE,
+  ANSWER_WRONG_TEXT,
+} from '../../../utils/answerRevealColors'
 import { getParticipantDensityLevel } from '../utils/participantQuestionDensity'
 import { ParticipantFitProvider } from './ParticipantFitContext'
 import { McqOptions } from './question/McqOptions'
@@ -482,13 +488,13 @@ export function ActiveQuestionPanel({
           <div
             className={`rounded-2xl border p-4 ${
               participantAnswerIsCorrect
-                ? 'quiz-banner-in border-emerald-200 bg-emerald-50'
-                : 'quiz-banner-wrong border-red-200 bg-red-50'
+                ? `quiz-banner-in ${ANSWER_CORRECT_SURFACE}`
+                : `quiz-banner-wrong ${ANSWER_WRONG_SURFACE}`
             }`}
           >
             <p
               className={`text-sm font-semibold ${
-                participantAnswerIsCorrect ? 'text-emerald-800' : 'text-red-800'
+                participantAnswerIsCorrect ? ANSWER_CORRECT_TEXT : ANSWER_WRONG_TEXT
               }`}
             >
               {participantAnswerIsCorrect

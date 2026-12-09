@@ -32,7 +32,7 @@ export function BarPercentLabel(props) {
 
   const pct = Math.round((count / total) * 100)
   const isCorrect = Boolean(answerRevealed && entry?.isCorrect)
-  const fill = isCorrect ? '#047857' : '#334155'
+  const fill = isCorrect ? '#1B8A5A' : '#334155'
 
   return (
     <text
@@ -67,7 +67,7 @@ export function BarCorrectTickLabel(props) {
 
   return (
     <g aria-hidden>
-      <circle cx={cx} cy={cy} r={r} fill="#059669" stroke="#fff" strokeWidth={2} />
+      <circle cx={cx} cy={cy} r={r} fill="#1B8A5A" stroke="#1365B0" strokeWidth={2} />
       <path
         d={`M ${cx - 4} ${cy} L ${cx - 1} ${cy + 4} L ${cx + 5} ${cy - 4}`}
         fill="none"

@@ -13,6 +13,14 @@ import { CSS } from '@dnd-kit/utilities'
 import { CheckCircle2, GripVertical, Link2, X } from 'lucide-react'
 import { FitText } from '../../../../components/ui/FitText'
 import { useEffect, useMemo, useState } from 'react'
+import {
+  ANSWER_CORRECT_ICON,
+  ANSWER_CORRECT_SURFACE,
+  ANSWER_CORRECT_SURFACE_STRONG,
+  ANSWER_CORRECT_TEXT,
+  ANSWER_WRONG_SURFACE,
+  ANSWER_WRONG_SURFACE_STRONG,
+} from '../../../../utils/answerRevealColors'
 import { useParticipantFit } from '../ParticipantFitContext'
 
 function shuffleIds(ids) {
@@ -121,11 +129,11 @@ function MatchSlot({
 
   const revealBorder =
     revealState === 'correct'
-      ? 'border-emerald-400 bg-emerald-50/70 ring-1 ring-emerald-200'
+      ? ANSWER_CORRECT_SURFACE_STRONG
       : revealState === 'incorrect'
-        ? 'border-red-300 bg-red-50/50 ring-1 ring-red-200'
+        ? ANSWER_WRONG_SURFACE
         : highlighted
-          ? 'border-emerald-300 bg-emerald-50/40'
+          ? 'border-[#1365B0]/30 border-l-[5px] border-l-[#1B8A5A]/50 bg-[#EDF8F1]/50'
           : 'border-blue-100 bg-white/90'
 
   return (
@@ -158,9 +166,9 @@ function MatchSlot({
             ? 'border-navy-500 bg-blue-50 shadow-inner'
             : placedOption
               ? revealState === 'correct'
-                ? 'border-emerald-400 bg-emerald-50/80'
+                ? ANSWER_CORRECT_SURFACE_STRONG
                 : revealState === 'incorrect'
-                  ? 'border-red-300 bg-red-50/70'
+                  ? ANSWER_WRONG_SURFACE_STRONG
                   : 'border-blue-300 bg-blue-50/50'
               : selectedAnswerId
                 ? 'border-navy-400 bg-navy-50/60'
@@ -190,7 +198,7 @@ function MatchSlot({
                 <X className="size-4" />
               </button>
             ) : revealState === 'correct' ? (
-              <CheckCircle2 className="size-5 shrink-0 text-emerald-600" aria-hidden />
+              <CheckCircle2 className={`size-5 shrink-0 ${ANSWER_CORRECT_ICON}`} aria-hidden />
             ) : null}
           </div>
         ) : (
@@ -434,15 +442,15 @@ export function MatchOptions({
       </DndContext>
 
       {canSeeAnswerReveal && correctKeyRows.length ? (
-        <div className="quiz-banner-in rounded-2xl border border-emerald-200 bg-emerald-50/80 p-4">
-          <p className="mb-3 text-xs font-bold uppercase tracking-wider text-emerald-800">
+        <div className={`quiz-banner-in rounded-2xl border p-4 ${ANSWER_CORRECT_SURFACE}`}>
+          <p className={`mb-3 text-xs font-bold uppercase tracking-wider ${ANSWER_CORRECT_TEXT}`}>
             Correct matches
           </p>
           <div className="space-y-2">
             {correctKeyRows.map(({ left, correctRight }, idx) => (
               <div
                 key={left.option_id}
-                className="quiz-row-in flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200/80 bg-white px-3 py-2.5"
+                className="quiz-row-in flex flex-wrap items-center gap-2 rounded-xl border border-[#1365B0]/25 border-l-[4px] border-l-[#1B8A5A] bg-white px-3 py-2.5"
                 style={{ animationDelay: `${idx * 60}ms` }}
               >
                 <MatchFitText className="font-semibold text-navy-900" maxLines={3}>
@@ -451,7 +459,7 @@ export function MatchOptions({
                 <span className="text-slate-400" aria-hidden>
                   →
                 </span>
-                <MatchFitText className="font-semibold text-emerald-800" maxLines={3}>
+                <MatchFitText className={`font-semibold ${ANSWER_CORRECT_TEXT}`} maxLines={3}>
                   {correctRight?.option_text || '—'}
                 </MatchFitText>
               </div>

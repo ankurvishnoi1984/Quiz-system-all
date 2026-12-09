@@ -1038,7 +1038,7 @@ export function EmbedControls({ sessionId, bare = false }) {
                     key={option.key}
                     className={`relative overflow-hidden rounded-md border ${
                       isRevealedCorrect
-                        ? 'border-emerald-500 bg-emerald-50'
+                        ? 'border-[#1365B0]/50 border-l-[4px] border-l-[#1B8A5A] bg-[linear-gradient(135deg,#EDF8F1_0%,#EEF6FB_100%)]'
                         : 'border-slate-200/80 bg-white'
                     }`}
                   >
@@ -1047,7 +1047,7 @@ export function EmbedControls({ sessionId, bare = false }) {
                       style={{
                         width: `${percent}%`,
                         background: isRevealedCorrect
-                          ? 'linear-gradient(90deg, rgba(16,185,129,0.35) 0%, rgba(16,185,129,0.12) 100%)'
+                          ? 'linear-gradient(90deg, rgba(27,138,90,0.28) 0%, rgba(19,101,176,0.12) 100%)'
                           : `linear-gradient(90deg, ${option.color}33 0%, ${option.color}14 100%)`,
                       }}
                       aria-hidden
@@ -1055,7 +1055,7 @@ export function EmbedControls({ sessionId, bare = false }) {
                     <div
                       className="pointer-events-none absolute inset-y-0 left-0 w-0.5"
                       style={{
-                        backgroundColor: isRevealedCorrect ? '#10b981' : option.color,
+                        backgroundColor: isRevealedCorrect ? '#1B8A5A' : option.color,
                       }}
                       aria-hidden
                     />
@@ -1063,7 +1063,7 @@ export function EmbedControls({ sessionId, bare = false }) {
                       {option.letter ? (
                         <span
                           className={`grid size-5 shrink-0 place-items-center rounded text-[10px] font-bold text-white ${
-                            isRevealedCorrect ? 'bg-emerald-600' : ''
+                            isRevealedCorrect ? 'bg-[#1B8A5A] shadow-[0_0_0_1px_rgba(19,101,176,0.35)]' : ''
                           }`}
                           style={
                             isRevealedCorrect ? undefined : { backgroundColor: option.color }
@@ -1074,19 +1074,19 @@ export function EmbedControls({ sessionId, bare = false }) {
                       ) : null}
                       <p
                         className={`min-w-0 flex-1 truncate text-[11px] font-semibold ${
-                          isRevealedCorrect ? 'text-emerald-900' : 'text-navy-900'
+                          isRevealedCorrect ? 'text-[#14532D]' : 'text-navy-900'
                         }`}
                       >
                         {option.label}
                         {isRevealedCorrect ? (
-                          <span className="ml-1.5 inline-block rounded bg-emerald-600 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-white">
+                          <span className="ml-1.5 inline-block rounded bg-[#1B8A5A] px-1 py-px text-[9px] font-bold uppercase tracking-wide text-white">
                             Correct
                           </span>
                         ) : null}
                       </p>
                       <span
                         className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white ${
-                          isRevealedCorrect ? 'bg-emerald-600' : ''
+                          isRevealedCorrect ? 'bg-[#1365B0]' : ''
                         }`}
                         style={isRevealedCorrect ? undefined : { backgroundColor: option.color }}
                         title={`${percent}% · ${option.count} vote${option.count === 1 ? '' : 's'}`}
