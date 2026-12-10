@@ -262,6 +262,7 @@ async function deleteMeetingSession(req, res) {
 
 async function joinMeetingSession(req, res) {
   try {
+    const { extractRequestIp } = require("../utils/ip");
     const data = await joinViaZoomMeeting({
       meetingUuid: req.body?.meeting_uuid,
       zoomUserId: req.body?.zoom_user_id || null,
@@ -274,7 +275,8 @@ async function joinMeetingSession(req, res) {
         otp_token: req.body?.otp_token,
         avatar_url: req.body?.avatar_url,
         is_anonymous: req.body?.is_anonymous
-      }
+      },
+      ipAddress: extractRequestIp(req)
     });
     return successResponse(res, data, "Joined Zoom-linked session", 200);
   } catch (err) {

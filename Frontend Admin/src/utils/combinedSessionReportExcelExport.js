@@ -3,27 +3,53 @@ import { joinTypeContactFields } from './analyticsQuestions'
 import { formatQuizSubmitTimeParticipant } from './quizResponseTime'
 import { formatExcelDateTime, DEFAULT_LOCALE, DEFAULT_TIMEZONE } from './userLocale'
 
+const HV_HEADER_FILL = 'FF1365B0'
+const HV_HEADER_FONT = 'FFFFFFFF'
+const HV_RATE_HIGH_FILL = 'FFD9EBF8'
+const HV_RATE_LOW_FILL = 'FFFADADD'
+
+function applyRateFill(cell, percent) {
+  if (percent == null || Number.isNaN(Number(percent))) return
+  const value = Number(percent)
+  if (value >= 70) {
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: HV_RATE_HIGH_FILL },
+    }
+  } else if (value < 40) {
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: HV_RATE_LOW_FILL },
+    }
+  }
+}
+
 function addKeyValueRows(sheet, rows, startRow = 1) {
-  rows.forEach(([label, value], index) => {
+  rows.forEach((entry, index) => {
+    const [label, value, ratePercent] = entry
     const row = sheet.getRow(startRow + index)
     row.getCell(1).value = label
     row.getCell(1).font = { bold: true }
-    row.getCell(2).value = value ?? '—'
+    const valueCell = row.getCell(2)
+    valueCell.value = value ?? '—'
+    if (ratePercent != null) applyRateFill(valueCell, ratePercent)
   })
   return startRow + rows.length
 }
 
 function styleHeaderRow(sheet, rowNumber, columnCount) {
   const row = sheet.getRow(rowNumber)
-  row.font = { bold: true }
+  row.font = { bold: true, color: { argb: HV_HEADER_FONT } }
   row.fill = {
     type: 'pattern',
     pattern: 'solid',
-    fgColor: { argb: 'FFE8EEF7' },
+    fgColor: { argb: HV_HEADER_FILL },
   }
   for (let col = 1; col <= columnCount; col += 1) {
     row.getCell(col).border = {
-      bottom: { style: 'thin', color: { argb: 'FFB8C4DC' } },
+      bottom: { style: 'thin', color: { argb: 'FF9FC4E4' } },
     }
   }
 }
@@ -36,10 +62,11 @@ function addBreakdownSection(sheet, title, questions, startRow) {
   header.getCell(1).value = 'Question #'
   header.getCell(2).value = 'Format'
   header.getCell(3).value = 'Question'
-  header.getCell(4).value = 'Item'
-  header.getCell(5).value = 'Count'
-  header.getCell(6).value = 'Percent'
-  styleHeaderRow(sheet, row, 6)
+  header.getCell(4).value = 'Attempted'
+  header.getCell(5).value = 'Item'
+  header.getCell(6).value = 'Count'
+  header.getCell(7).value = 'Percent'
+  styleHeaderRow(sheet, row, 7)
   row += 1
 
   for (const question of questions || []) {
@@ -51,9 +78,13 @@ function addBreakdownSection(sheet, title, questions, startRow) {
       dataRow.getCell(1).value = index === 0 ? question.question_index : ''
       dataRow.getCell(2).value = index === 0 ? question.type_label || question.chart_type : ''
       dataRow.getCell(3).value = index === 0 ? question.question_text : ''
-      dataRow.getCell(4).value = option.option_text
-      dataRow.getCell(5).value = option.count
-      dataRow.getCell(6).value = option.percent != null ? `${option.percent}%` : '—'
+      dataRow.getCell(4).value =
+        index === 0 ? Number(question.participants_attempted || 0) : ''
+      dataRow.getCell(5).value = option.option_text
+      dataRow.getCell(6).value = option.count
+      const percentCell = dataRow.getCell(7)
+      percentCell.value = option.percent != null ? `${option.percent}%` : '—'
+      if (option.percent != null) applyRateFill(percentCell, option.percent)
       row += 1
     })
   }
@@ -72,10 +103,15 @@ const RAW_RESPONSE_BASE_BEFORE_CONTACT = [
 
 const RAW_RESPONSE_BASE_AFTER_CONTACT = ['response', 'points', 'Correct']
 
-function buildRawResponseColumns({ includeEmail = false, includeMobile = false } = {}) {
+function buildRawResponseColumns({
+  includeEmail = false,
+  includeMobile = false,
+  includeIp = false,
+} = {}) {
   const columns = [...RAW_RESPONSE_BASE_BEFORE_CONTACT]
   if (includeEmail) columns.push('Participant_email')
   if (includeMobile) columns.push('Participant_mobile')
+  if (includeIp) columns.push('IP_address')
   columns.push(...RAW_RESPONSE_BASE_AFTER_CONTACT)
   return columns
 }
@@ -151,7 +187,7 @@ export async function exportCombinedSessionReportExcel({
 
   const joinType =
     summaryReport.session.join_type || participantsReport?.session?.join_type || null
-  const { includeEmail, includeMobile } = joinTypeContactFields(joinType)
+  const { includeEmail, includeMobile, includeIp } = joinTypeContactFields(joinType)
 
   const workbook = new ExcelJS.Workbook()
   workbook.creator = 'Quiz System'
@@ -178,7 +214,11 @@ export async function exportCombinedSessionReportExcel({
     ['Status', summaryReport.session.status],
     ['Total joined', summaryReport.summary.total_joined],
     ['Total responded', summaryReport.summary.total_responded],
-    ['Avg engagement rate', `${summaryReport.summary.avg_engagement_rate_percent}%`],
+    [
+      'Avg engagement rate',
+      `${summaryReport.summary.avg_engagement_rate_percent}%`,
+      summaryReport.summary.avg_engagement_rate_percent,
+    ],
     ['Questions activated', summaryReport.summary.total_questions_activated],
     // Q&A feature disabled — re-enable when bringing Q&A back
     // ['Q&A asked', summaryReport.qa_summary.asked],
@@ -205,6 +245,7 @@ export async function exportCombinedSessionReportExcel({
   const participantColumns = ['Rank', 'Nickname']
   if (includeEmail) participantColumns.push('Email')
   if (includeMobile) participantColumns.push('Mobile')
+  if (includeIp) participantColumns.push('IP address')
   if (showScore) {
     participantColumns.push(
       'Questions answered',
@@ -228,6 +269,7 @@ export async function exportCombinedSessionReportExcel({
         nickname: row.nickname,
         email: row.email || '',
         mobile: row.mobile || '',
+        ip_address: row.ip_address || '',
         questions_answered: row.responses_submitted,
         correct_count: null,
         total_score: row.score,
@@ -242,6 +284,7 @@ export async function exportCombinedSessionReportExcel({
     const values = [index + 1, row.nickname]
     if (includeEmail) values.push(row.email || '')
     if (includeMobile) values.push(row.mobile || '')
+    if (includeIp) values.push(row.ip_address || '')
     if (showScore) {
       values.push(
         row.questions_answered,
@@ -286,19 +329,26 @@ export async function exportCombinedSessionReportExcel({
     { width: 10 },
     { width: 18 },
     { width: 42 },
+    { width: 12 },
     { width: 28 },
     { width: 10 },
     { width: 10 },
   ]
   addBreakdownSection(questionSheet, 'Question Summary', questionBreakdowns, 1)
 
-  const rawResponseColumns = buildRawResponseColumns({ includeEmail, includeMobile })
+  const rawResponseColumns = buildRawResponseColumns({
+    includeEmail,
+    includeMobile,
+    includeIp,
+  })
   const rawSheet = workbook.addWorksheet('Responses')
   rawSheet.columns = rawResponseColumns.map((header) => ({
     width:
       header === 'questionText' || header === 'response'
         ? 42
-        : header === 'sessionTitle' || header === 'Participant_email'
+        : header === 'sessionTitle' ||
+            header === 'Participant_email' ||
+            header === 'IP_address'
           ? 28
           : 16,
   }))

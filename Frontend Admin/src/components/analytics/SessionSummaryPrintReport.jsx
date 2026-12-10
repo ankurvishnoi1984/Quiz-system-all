@@ -37,16 +37,36 @@ export function SessionSummaryPrintReport({ report }) {
         <h2>Summary</h2>
         <div className="report-print-grid">
           {[
-            ['Total joined', summary.total_joined.toLocaleString()],
-            ['Total responded', summary.total_responded.toLocaleString()],
-            ['Avg engagement rate', `${summary.avg_engagement_rate_percent}%`],
-            ['Questions activated', `${summary.total_questions_activated} / ${summary.total_questions}`],
+            ['Total joined', summary.total_joined.toLocaleString(), null],
+            ['Total responded', summary.total_responded.toLocaleString(), null],
+            [
+              'Avg engagement rate',
+              `${summary.avg_engagement_rate_percent}%`,
+              summary.avg_engagement_rate_percent,
+            ],
+            [
+              'Questions activated',
+              `${summary.total_questions_activated} / ${summary.total_questions}`,
+              null,
+            ],
             // Q&A feature disabled — re-enable when bringing Q&A back
             // ['Q&A asked', qaSummary.asked],
             // ['Q&A approved', qaSummary.approved],
             // ['Q&A answered', qaSummary.answered],
-          ].map(([label, value]) => (
-            <div key={label} className="report-print-card">
+          ].map(([label, value, rate]) => (
+            <div
+              key={label}
+              className={[
+                'report-print-card',
+                rate != null && rate >= 70
+                  ? 'report-print-card--rate-high'
+                  : rate != null && rate < 40
+                    ? 'report-print-card--rate-low'
+                    : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
               <p className="report-print-card-label">{label}</p>
               <p className="report-print-card-value">{value}</p>
             </div>
@@ -80,6 +100,7 @@ export function SessionSummaryPrintReport({ report }) {
                 <th>Q#</th>
                 <th>Format</th>
                 <th>Question</th>
+                <th>Attempted</th>
                 <th>Item</th>
                 <th>Count</th>
                 <th>%</th>
@@ -93,9 +114,20 @@ export function SessionSummaryPrintReport({ report }) {
                       <td>{index === 0 ? question.question_index : ''}</td>
                       <td>{index === 0 ? question.type_label || question.chart_type : ''}</td>
                       <td>{index === 0 ? question.question_text : ''}</td>
+                      <td>{index === 0 ? Number(question.participants_attempted || 0) : ''}</td>
                       <td>{option.option_text}</td>
                       <td>{option.count}</td>
-                      <td>{option.percent}%</td>
+                      <td
+                        className={
+                          option.percent >= 70
+                            ? 'report-print-rate-high'
+                            : option.percent < 40
+                              ? 'report-print-rate-low'
+                              : undefined
+                        }
+                      >
+                        {option.percent}%
+                      </td>
                     </tr>
                   ),
                 ),
@@ -114,6 +146,7 @@ export function SessionSummaryPrintReport({ report }) {
                 <th>Q#</th>
                 <th>Type</th>
                 <th>Question</th>
+                <th>Attempted</th>
                 <th>Option</th>
                 <th>Count</th>
                 <th>%</th>
@@ -127,9 +160,20 @@ export function SessionSummaryPrintReport({ report }) {
                       <td>{index === 0 ? question.question_index : ''}</td>
                       <td>{index === 0 ? question.type_label || question.chart_type : ''}</td>
                       <td>{index === 0 ? question.question_text : ''}</td>
+                      <td>{index === 0 ? Number(question.participants_attempted || 0) : ''}</td>
                       <td>{option.option_text}</td>
                       <td>{option.count}</td>
-                      <td>{option.percent}%</td>
+                      <td
+                        className={
+                          option.percent >= 70
+                            ? 'report-print-rate-high'
+                            : option.percent < 40
+                              ? 'report-print-rate-low'
+                              : undefined
+                        }
+                      >
+                        {option.percent}%
+                      </td>
                     </tr>
                   ),
                 ),

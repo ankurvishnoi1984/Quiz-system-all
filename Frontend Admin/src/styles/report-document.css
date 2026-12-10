@@ -29,8 +29,37 @@
   break-inside: avoid;
   page-break-inside: avoid;
   margin-bottom: 22px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #cbd5e1;
+  padding: 16px 18px 14px;
+  border-bottom: none;
+  border-radius: 10px;
+  background: #1365b0;
+  color: #ffffff;
+}
+
+.report-document .report-print-header .report-print-portal,
+.report-document .report-print-header .report-print-label,
+.report-document .report-print-header .report-print-title,
+.report-document .report-print-header .report-print-subtitle,
+.report-document .report-print-header .report-print-subtitle p {
+  color: #ffffff;
+}
+
+.report-document .report-print-header .report-print-portal {
+  opacity: 0.85;
+}
+
+.report-document .report-print-header .report-print-label {
+  opacity: 0.92;
+}
+
+.report-document .report-print-header .report-print-subtitle {
+  opacity: 0.9;
+}
+
+.report-document .report-print-header .report-print-logo {
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 4px 8px;
 }
 
 /* Flex layout — html2canvas does not render CSS grid correctly. */
@@ -84,7 +113,10 @@
   font-size: 20px;
   font-weight: 700;
   line-height: 1.25;
-  color: #0f172a;
+}
+
+.report-document .report-print-header h1.report-print-title {
+  color: #ffffff;
 }
 
 .report-document .report-print-subtitle {
@@ -139,9 +171,22 @@
 
 .report-document .report-print-card {
   border: 1px solid #e2e8f0;
+  border-left: 4px solid #f2af00;
   border-radius: 8px;
   padding: 12px;
   background: #ffffff;
+}
+
+.report-document .report-print-card--rate-high {
+  background: #e8f3fb;
+  border-color: #9fc4e4;
+  border-left-color: #1365b0;
+}
+
+.report-document .report-print-card--rate-low {
+  background: #fdebec;
+  border-color: #f0a8ad;
+  border-left-color: #dc222d;
 }
 
 .report-document .report-print-card-label {
@@ -191,17 +236,36 @@
   padding: 8px 8px 8px 0;
   font-weight: 600;
   text-align: left;
-  border-bottom: 1px solid #cbd5e1;
-  color: #0f172a;
+  border-bottom: 1px solid #9fc4e4;
+  background: #1365b0;
+  color: #ffffff;
   word-break: break-word;
 }
 
 .report-document .report-print-table td {
   padding: 8px 8px 8px 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #e8f0f8;
   color: #0f172a;
   vertical-align: top;
   word-break: break-word;
+}
+
+.report-document .report-print-table tbody tr:nth-child(even) td {
+  background: #f7fbfe;
+}
+
+.report-document .report-print-table tbody tr td.report-print-rate-high,
+.report-document .report-print-table tbody tr:nth-child(even) td.report-print-rate-high {
+  background: #d9ebf8;
+  color: #0f3d6b;
+  font-weight: 600;
+}
+
+.report-document .report-print-table tbody tr td.report-print-rate-low,
+.report-document .report-print-table tbody tr:nth-child(even) td.report-print-rate-low {
+  background: #fadadd;
+  color: #8a151c;
+  font-weight: 600;
 }
 
 .report-document .report-print-capitalize {
@@ -242,5 +306,5 @@
 .report-document .report-print-bar-fill {
   height: 12px;
   border-radius: 4px;
-  background: #334155;
+  background: #1365b0;
 }

@@ -815,6 +815,75 @@ Open host dashboard: ${loginUrl}
   };
 }
 
+function renderInactivityEmail({
+  fullName,
+  inactiveDays,
+  brandName,
+  logoCid,
+  logoUrl
+}) {
+  const greeting = fullName ? `Hello ${fullName},` : "Hello,";
+  const loginUrl = buildLoginUrl();
+  const safeGreeting = escapeHtml(greeting);
+  const days = Math.max(1, Number(inactiveDays) || 20);
+  const daysLabel = `${days} days`;
+
+  const bodyHtml = `
+    <p style="margin:0 0 16px;font-size:16px;line-height:1.65;color:${BRAND.slate};">${safeGreeting}</p>
+    <p style="margin:0 0 24px;font-size:16px;line-height:1.65;color:${BRAND.slate};">
+      We noticed you have not signed in for about <strong>${escapeHtml(daysLabel)}</strong>.
+      Your quizzes, sessions, and audience insights are still waiting whenever you are ready.
+    </p>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 24px;">
+      <tr>
+        <td style="background-color:${BRAND.surface};border:1px solid ${BRAND.border};border-radius:12px;padding:20px 22px;">
+          <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${BRAND.blue};">
+            We miss you
+          </p>
+          <p style="margin:0;font-size:16px;line-height:1.6;color:${BRAND.navy};">
+            Jump back into the host dashboard to create a session, invite your audience, and review past results.
+          </p>
+        </td>
+      </tr>
+    </table>
+
+    <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin:0 auto 28px;">
+      <tr>
+        <td align="center" style="border-radius:12px;background:linear-gradient(135deg,${BRAND.navy} 0%,${BRAND.navyMid} 100%);">
+          <a class="cta-button" href="${escapeHtml(loginUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:14px 32px;font-size:15px;font-weight:700;color:${BRAND.white};text-decoration:none;border-radius:12px;">
+            Sign in again
+          </a>
+        </td>
+      </tr>
+    </table>`;
+
+  const html = renderEmailLayout({
+    preheader: `It has been ${daysLabel} since your last visit — we would love to see you back.`,
+    brandName,
+    title: "We miss you",
+    bodyHtml,
+    footerNote: "You received this email because your account has been inactive.",
+    logoCid,
+    logoUrl
+  });
+
+  const text = `${greeting}
+
+We noticed you have not signed in for about ${daysLabel}.
+Your quizzes, sessions, and audience insights are still waiting whenever you are ready.
+
+Sign in again: ${loginUrl}
+
+— ${brandName || "Quiz Platform"}`;
+
+  return {
+    subject: `We miss you on ${brandName || "Quiz Platform"}`,
+    text,
+    html
+  };
+}
+
 function renderWebsiteSignupWelcomeEmail({
   fullName,
   email,
@@ -1349,6 +1418,7 @@ module.exports = {
   renderParticipantLimitExceededEmail,
   renderPlanExpiredEmail,
   renderPlanExpiringSoonEmail,
+  renderInactivityEmail,
   renderSessionEndedReportEmail,
   buildLoginUrl,
   buildEmailLogoUrl,

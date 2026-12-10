@@ -504,9 +504,11 @@ async function joinByCode(req, res) {
       return errorResponse(res, "Validation failed", 400, errors);
     }
 
+    const { extractRequestIp } = require("../utils/ip");
     const result = await joinSession({
       code: req.params.code,
-      payload: req.body || {}
+      payload: req.body || {},
+      ipAddress: extractRequestIp(req)
     });
     return successResponse(
       res,

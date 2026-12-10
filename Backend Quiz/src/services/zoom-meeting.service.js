@@ -151,7 +151,8 @@ async function joinViaZoomMeeting({
   zoomUserId = null,
   displayName = null,
   deviceFingerprint = null,
-  joinPayload = {}
+  joinPayload = {},
+  ipAddress = null
 }) {
   const binding = await getMeetingSessionBinding(meetingUuid);
   if (!binding?.session?.session_code) {
@@ -187,7 +188,8 @@ async function joinViaZoomMeeting({
         device_fingerprint: deviceFingerprint || joinPayload.device_fingerprint,
         email: joinPayload.email || mappedParticipant.email,
         mobile: joinPayload.mobile || mappedParticipant.mobile
-      }
+      },
+      ipAddress
     });
     return {
       ...result,
@@ -212,7 +214,8 @@ async function joinViaZoomMeeting({
 
   const result = await joinSession({
     code: session.session_code,
-    payload
+    payload,
+    ipAddress
   });
 
   if (zoomUserId && result?.participant?.participant_id) {

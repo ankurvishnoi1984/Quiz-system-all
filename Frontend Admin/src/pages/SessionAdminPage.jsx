@@ -345,7 +345,11 @@ function SessionAdminPage() {
     [timeline],
   )
 
-  const buildRawResponseExportRows = ({ includeEmail = false, includeMobile = false } = {}) => {
+  const buildRawResponseExportRows = ({
+    includeEmail = false,
+    includeMobile = false,
+    includeIp = false,
+  } = {}) => {
     if (!sessionMeta) {
       return { rawResponseRows: [], emojiSummaryRows: [] }
     }
@@ -356,6 +360,7 @@ function SessionAdminPage() {
       allResponses,
       includeEmail,
       includeMobile,
+      includeIp,
     })
 
     if (!rawResponseRows.length) {
@@ -371,6 +376,7 @@ function SessionAdminPage() {
         ]
         if (includeEmail) row.push('')
         if (includeMobile) row.push('')
+        if (includeIp) row.push('')
         row.push('', '', '')
         return row
       })
@@ -408,10 +414,11 @@ function SessionAdminPage() {
       ])
       const joinType =
         summaryReport?.session?.join_type || participantsReport?.session?.join_type || null
-      const { includeEmail, includeMobile } = joinTypeContactFields(joinType)
+      const { includeEmail, includeMobile, includeIp } = joinTypeContactFields(joinType)
       const { rawResponseRows, emojiSummaryRows } = buildRawResponseExportRows({
         includeEmail,
         includeMobile,
+        includeIp,
       })
       await exportCombinedSessionReportExcel({
         summaryReport,

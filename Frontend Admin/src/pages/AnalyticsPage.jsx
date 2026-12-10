@@ -330,7 +330,11 @@ function AnalyticsPage() {
     )
   }, [sortedQuestions])
 
-  const buildRawResponseExportRows = ({ includeEmail = false, includeMobile = false } = {}) => {
+  const buildRawResponseExportRows = ({
+    includeEmail = false,
+    includeMobile = false,
+    includeIp = false,
+  } = {}) => {
     if (!sessionMeta) {
       return { rawResponseRows: [], emojiSummaryRows: [] }
     }
@@ -341,6 +345,7 @@ function AnalyticsPage() {
       allResponses,
       includeEmail,
       includeMobile,
+      includeIp,
     })
 
     if (!rawResponseRows.length) {
@@ -356,6 +361,7 @@ function AnalyticsPage() {
         ]
         if (includeEmail) row.push('')
         if (includeMobile) row.push('')
+        if (includeIp) row.push('')
         row.push('', '', '')
         return row
       })
@@ -391,10 +397,11 @@ function AnalyticsPage() {
     ])
     const joinType =
       summaryReport?.session?.join_type || participantsReport?.session?.join_type || null
-    const { includeEmail, includeMobile } = joinTypeContactFields(joinType)
+    const { includeEmail, includeMobile, includeIp } = joinTypeContactFields(joinType)
     const { rawResponseRows, emojiSummaryRows } = buildRawResponseExportRows({
       includeEmail,
       includeMobile,
+      includeIp,
     })
     await exportCombinedSessionReportExcel({
       summaryReport,

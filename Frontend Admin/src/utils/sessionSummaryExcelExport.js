@@ -3,27 +3,53 @@ import { formatExcelDateTime, DEFAULT_LOCALE, DEFAULT_TIMEZONE } from './userLoc
 
 /** Standalone Session Summary export — kept for restore if reports are split again. */
 
+const HV_HEADER_FILL = 'FF1365B0'
+const HV_HEADER_FONT = 'FFFFFFFF'
+const HV_RATE_HIGH_FILL = 'FFD9EBF8'
+const HV_RATE_LOW_FILL = 'FFFADADD'
+
+function applyRateFill(cell, percent) {
+  if (percent == null || Number.isNaN(Number(percent))) return
+  const value = Number(percent)
+  if (value >= 70) {
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: HV_RATE_HIGH_FILL },
+    }
+  } else if (value < 40) {
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: HV_RATE_LOW_FILL },
+    }
+  }
+}
+
 function addKeyValueRows(sheet, rows, startRow = 1) {
-  rows.forEach(([label, value], index) => {
+  rows.forEach((entry, index) => {
+    const [label, value, ratePercent] = entry
     const row = sheet.getRow(startRow + index)
     row.getCell(1).value = label
     row.getCell(1).font = { bold: true }
-    row.getCell(2).value = value ?? '—'
+    const valueCell = row.getCell(2)
+    valueCell.value = value ?? '—'
+    if (ratePercent != null) applyRateFill(valueCell, ratePercent)
   })
   return startRow + rows.length
 }
 
 function styleHeaderRow(sheet, rowNumber, columnCount) {
   const row = sheet.getRow(rowNumber)
-  row.font = { bold: true }
+  row.font = { bold: true, color: { argb: HV_HEADER_FONT } }
   row.fill = {
     type: 'pattern',
     pattern: 'solid',
-    fgColor: { argb: 'FFE8EEF7' },
+    fgColor: { argb: HV_HEADER_FILL },
   }
   for (let col = 1; col <= columnCount; col += 1) {
     row.getCell(col).border = {
-      bottom: { style: 'thin', color: { argb: 'FFB8C4DC' } },
+      bottom: { style: 'thin', color: { argb: 'FF9FC4E4' } },
     }
   }
 }
@@ -53,7 +79,11 @@ export async function exportSessionSummaryExcel(
     ['Status', report.session.status],
     ['Total joined', report.summary.total_joined],
     ['Total responded', report.summary.total_responded],
-    ['Avg engagement rate', `${report.summary.avg_engagement_rate_percent}%`],
+    [
+      'Avg engagement rate',
+      `${report.summary.avg_engagement_rate_percent}%`,
+      report.summary.avg_engagement_rate_percent,
+    ],
     ['Questions activated', report.summary.total_questions_activated],
     // Q&A feature disabled — re-enable when bringing Q&A back
     // ['Q&A asked', report.qa_summary.asked],
@@ -98,10 +128,11 @@ export async function exportSessionSummaryExcel(
     header.getCell(1).value = 'Question #'
     header.getCell(2).value = 'Format'
     header.getCell(3).value = 'Question'
-    header.getCell(4).value = 'Item'
-    header.getCell(5).value = 'Count'
-    header.getCell(6).value = 'Percent'
-    styleHeaderRow(sheet, row, 6)
+    header.getCell(4).value = 'Attempted'
+    header.getCell(5).value = 'Item'
+    header.getCell(6).value = 'Count'
+    header.getCell(7).value = 'Percent'
+    styleHeaderRow(sheet, row, 7)
     row += 1
 
     for (const question of questions || []) {
@@ -113,9 +144,13 @@ export async function exportSessionSummaryExcel(
         dataRow.getCell(1).value = index === 0 ? question.question_index : ''
         dataRow.getCell(2).value = index === 0 ? question.type_label || question.chart_type : ''
         dataRow.getCell(3).value = index === 0 ? question.question_text : ''
-        dataRow.getCell(4).value = option.option_text
-        dataRow.getCell(5).value = option.count
-        dataRow.getCell(6).value = option.percent != null ? `${option.percent}%` : '—'
+        dataRow.getCell(4).value =
+          index === 0 ? Number(question.participants_attempted || 0) : ''
+        dataRow.getCell(5).value = option.option_text
+        dataRow.getCell(6).value = option.count
+        const percentCell = dataRow.getCell(7)
+        percentCell.value = option.percent != null ? `${option.percent}%` : '—'
+        if (option.percent != null) applyRateFill(percentCell, option.percent)
         row += 1
       })
     }
@@ -132,6 +167,7 @@ export async function exportSessionSummaryExcel(
     { width: 10 },
     { width: 18 },
     { width: 42 },
+    { width: 12 },
     { width: 28 },
     { width: 10 },
     { width: 10 },

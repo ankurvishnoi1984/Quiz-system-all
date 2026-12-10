@@ -51,6 +51,10 @@ const Participant = sequelize.define(
       type: DataTypes.STRING(100),
       allowNull: true
     },
+    ip_address: {
+      type: DataTypes.STRING(45),
+      allowNull: true
+    },
     session_state: {
       type: DataTypes.JSON,
       allowNull: true

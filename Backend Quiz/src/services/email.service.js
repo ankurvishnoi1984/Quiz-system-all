@@ -13,6 +13,7 @@ const {
   renderParticipantLimitExceededEmail,
   renderPlanExpiredEmail,
   renderPlanExpiringSoonEmail,
+  renderInactivityEmail,
   renderSessionEndedReportEmail,
   EMAIL_LOGO_CID
 } = require("./email-templates");
@@ -299,6 +300,26 @@ async function sendPlanExpiringSoonEmail({
   });
 }
 
+async function sendInactivityEmail({ to, fullName, inactiveDays }) {
+  const config = await getActiveMailConfig();
+  const brandName = config?.sender_name || "Quiz Platform";
+  const logoAttachment = getEmailLogoAttachment();
+  const { subject, text, html } = renderInactivityEmail({
+    fullName,
+    inactiveDays,
+    brandName,
+    logoCid: logoAttachment ? EMAIL_LOGO_CID : null
+  });
+
+  await sendMailWithConfig(config, {
+    to,
+    subject,
+    text,
+    html,
+    attachments: logoAttachment ? [logoAttachment] : []
+  });
+}
+
 async function listWebsiteSignupAdminEmails(excludeEmail) {
   try {
     const rows = await NotificationRecipient.findAll({
@@ -554,5 +575,6 @@ module.exports = {
   sendParticipantLimitExceededEmail,
   sendPlanExpiredEmail,
   sendPlanExpiringSoonEmail,
+  sendInactivityEmail,
   sendSessionEndedReportEmail
 };

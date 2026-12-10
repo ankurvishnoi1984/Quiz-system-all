@@ -143,6 +143,7 @@ export function joinTypeContactFields(joinType) {
   return {
     includeEmail: type === 'name_email' || type === 'name_email_mobile',
     includeMobile: type === 'name_mobile' || type === 'name_email_mobile',
+    includeIp: type === 'name' || type === 'anonymous',
   }
 }
 
@@ -152,6 +153,7 @@ export function buildAnalyticsCsvRows({
   allResponses,
   includeEmail = false,
   includeMobile = false,
+  includeIp = false,
 }) {
   const questionOrder = new Map(sortedQuestions.map((q, i) => [Number(q.question_id), i + 1]))
   const questionsById = new Map(sortedQuestions.map((q) => [Number(q.question_id), q]))
@@ -178,6 +180,7 @@ export function buildAnalyticsCsvRows({
     ]
     if (includeEmail) row.push(r.participant?.email ?? '')
     if (includeMobile) row.push(r.participant?.mobile ?? '')
+    if (includeIp) row.push(r.participant?.ip_address ?? '')
     row.push(
       responseText,
       isSurvey || isEmojiReaction ? '' : String(r.points_earned ?? 0),

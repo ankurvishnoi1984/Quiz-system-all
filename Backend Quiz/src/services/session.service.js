@@ -1516,9 +1516,13 @@ async function assertNewParticipantMayJoin(session) {
   throw error;
 }
 
-async function joinSession({ code, payload }) {
+async function joinSession({ code, payload, ipAddress = null }) {
   const session = await getSessionByCode(code);
   const joinPayload = { ...(payload || {}) };
+  const normalizedJoinIp =
+    ipAddress != null && String(ipAddress).trim()
+      ? String(ipAddress).trim().slice(0, 45)
+      : null;
 
   // Signed portal identity — verified server-side; overrides forgeable body fields.
   if (joinPayload.join_identity_token) {
@@ -1593,6 +1597,9 @@ async function joinSession({ code, payload }) {
     if (identity.email && !existingByIdentity.email) {
       identityUpdates.email = identity.email;
     }
+    if (normalizedJoinIp && !existingByIdentity.ip_address) {
+      identityUpdates.ip_address = normalizedJoinIp;
+    }
     if (
       joinPayload.device_fingerprint &&
       joinPayload.device_fingerprint !== existingByIdentity.device_fingerprint
@@ -1631,6 +1638,9 @@ async function joinSession({ code, payload }) {
       !isContactJoinType(session.join_type);
     if (existingByDevice && !wantsFreshIdentity) {
       assertSessionAcceptingJoin(session, { isReturning: true });
+      if (normalizedJoinIp && !existingByDevice.ip_address) {
+        await existingByDevice.update({ ip_address: normalizedJoinIp });
+      }
       const { assignRandomSetToParticipant } = require("./question-set.service");
       const { assignRandomQuestionOrderToParticipant } = require("../utils/participantQuestionOrder");
       const { assignAdvancedQuestionsToParticipant } = require("./advanced-assignment.service");
@@ -1676,6 +1686,7 @@ async function joinSession({ code, payload }) {
       avatar_url: joinPayload.avatar_url || null,
       is_anonymous: isAnonymous,
       device_fingerprint: joinPayload.device_fingerprint || null,
+      ip_address: normalizedJoinIp,
       session_state: null
     });
 

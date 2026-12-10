@@ -42,7 +42,8 @@ function joinTypeContactFields(joinType) {
   const type = String(joinType || "");
   return {
     includeEmail: type === "name_email" || type === "name_email_mobile",
-    includeMobile: type === "name_mobile" || type === "name_email_mobile"
+    includeMobile: type === "name_mobile" || type === "name_email_mobile",
+    includeIp: type === "name" || type === "anonymous"
   };
 }
 
@@ -99,26 +100,52 @@ function apiQuestionTypeToUi(type) {
 }
 
 function addKeyValueRows(sheet, rows, startRow = 1) {
-  rows.forEach(([label, value], index) => {
+  rows.forEach((entry, index) => {
+    const [label, value, ratePercent] = entry;
     const row = sheet.getRow(startRow + index);
     row.getCell(1).value = label;
     row.getCell(1).font = { bold: true };
-    row.getCell(2).value = value ?? "—";
+    const valueCell = row.getCell(2);
+    valueCell.value = value ?? "—";
+    if (ratePercent != null) applyRateFill(valueCell, ratePercent);
   });
   return startRow + rows.length;
 }
 
+const HV_HEADER_FILL = "FF1365B0";
+const HV_HEADER_FONT = "FFFFFFFF";
+const HV_RATE_HIGH_FILL = "FFD9EBF8";
+const HV_RATE_LOW_FILL = "FFFADADD";
+
 function styleHeaderRow(sheet, rowNumber, columnCount) {
   const row = sheet.getRow(rowNumber);
-  row.font = { bold: true };
+  row.font = { bold: true, color: { argb: HV_HEADER_FONT } };
   row.fill = {
     type: "pattern",
     pattern: "solid",
-    fgColor: { argb: "FFE8EEF7" }
+    fgColor: { argb: HV_HEADER_FILL }
   };
   for (let col = 1; col <= columnCount; col += 1) {
     row.getCell(col).border = {
-      bottom: { style: "thin", color: { argb: "FFB8C4DC" } }
+      bottom: { style: "thin", color: { argb: "FF9FC4E4" } }
+    };
+  }
+}
+
+function applyRateFill(cell, percent) {
+  if (percent == null || Number.isNaN(Number(percent))) return;
+  const value = Number(percent);
+  if (value >= 70) {
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: HV_RATE_HIGH_FILL }
+    };
+  } else if (value < 40) {
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: HV_RATE_LOW_FILL }
     };
   }
 }
@@ -131,10 +158,11 @@ function addBreakdownSection(sheet, title, questions, startRow) {
   header.getCell(1).value = "Question #";
   header.getCell(2).value = "Format";
   header.getCell(3).value = "Question";
-  header.getCell(4).value = "Item";
-  header.getCell(5).value = "Count";
-  header.getCell(6).value = "Percent";
-  styleHeaderRow(sheet, row, 6);
+  header.getCell(4).value = "Attempted";
+  header.getCell(5).value = "Item";
+  header.getCell(6).value = "Count";
+  header.getCell(7).value = "Percent";
+  styleHeaderRow(sheet, row, 7);
   row += 1;
 
   for (const question of questions || []) {
@@ -147,10 +175,14 @@ function addBreakdownSection(sheet, title, questions, startRow) {
       dataRow.getCell(2).value =
         index === 0 ? question.type_label || question.chart_type : "";
       dataRow.getCell(3).value = index === 0 ? question.question_text : "";
-      dataRow.getCell(4).value = option.option_text;
-      dataRow.getCell(5).value = option.count;
-      dataRow.getCell(6).value =
+      dataRow.getCell(4).value =
+        index === 0 ? Number(question.participants_attempted || 0) : "";
+      dataRow.getCell(5).value = option.option_text;
+      dataRow.getCell(6).value = option.count;
+      const percentCell = dataRow.getCell(7);
+      percentCell.value =
         option.percent != null ? `${option.percent}%` : "—";
+      if (option.percent != null) applyRateFill(percentCell, option.percent);
       row += 1;
     });
   }
@@ -186,10 +218,15 @@ const EMOJI_SUMMARY_COLUMNS = [
   "count_5"
 ];
 
-function buildRawResponseColumns({ includeEmail = false, includeMobile = false } = {}) {
+function buildRawResponseColumns({
+  includeEmail = false,
+  includeMobile = false,
+  includeIp = false
+} = {}) {
   const columns = [...RAW_RESPONSE_BASE_BEFORE_CONTACT];
   if (includeEmail) columns.push("Participant_email");
   if (includeMobile) columns.push("Participant_mobile");
+  if (includeIp) columns.push("IP_address");
   columns.push(...RAW_RESPONSE_BASE_AFTER_CONTACT);
   return columns;
 }
@@ -249,6 +286,7 @@ async function loadQuestionsAndResponses(sessionId) {
             "nickname",
             "email",
             "mobile",
+            "ip_address",
             "is_anonymous"
           ]
         },
@@ -265,7 +303,8 @@ function buildRawResponseRows({
   questions,
   responses,
   includeEmail,
-  includeMobile
+  includeMobile,
+  includeIp
 }) {
   const questionOrder = new Map(
     questions.map((q, i) => [Number(q.question_id), i + 1])
@@ -304,6 +343,7 @@ function buildRawResponseRows({
     ];
     if (includeEmail) row.push(String(participant?.email || "").trim());
     if (includeMobile) row.push(String(participant?.mobile || "").trim());
+    if (includeIp) row.push(String(participant?.ip_address || "").trim());
     row.push(
       responseText,
       isSurvey || isEmojiReaction ? "" : String(r.points_earned ?? 0),
@@ -396,7 +436,7 @@ async function buildCombinedSessionReportExcel(sessionId) {
     summaryReport.session.join_type ||
     participantsReport?.session?.join_type ||
     null;
-  const { includeEmail, includeMobile } = joinTypeContactFields(joinType);
+  const { includeEmail, includeMobile, includeIp } = joinTypeContactFields(joinType);
 
   const isPollOrSurveySession =
     questions.length > 0 &&
@@ -415,7 +455,8 @@ async function buildCombinedSessionReportExcel(sessionId) {
     questions,
     responses,
     includeEmail,
-    includeMobile
+    includeMobile,
+    includeIp
   });
 
   if (!rawResponseRows.length) {
@@ -431,6 +472,7 @@ async function buildCombinedSessionReportExcel(sessionId) {
       ];
       if (includeEmail) row.push("");
       if (includeMobile) row.push("");
+      if (includeIp) row.push("");
       row.push("", "", "");
       return row;
     });
@@ -469,7 +511,8 @@ async function buildCombinedSessionReportExcel(sessionId) {
     ["Total responded", summaryReport.summary.total_responded],
     [
       "Avg engagement rate",
-      `${summaryReport.summary.avg_engagement_rate_percent}%`
+      `${summaryReport.summary.avg_engagement_rate_percent}%`,
+      summaryReport.summary.avg_engagement_rate_percent
     ],
     ["Questions activated", summaryReport.summary.total_questions_activated]
   ]);
@@ -493,6 +536,7 @@ async function buildCombinedSessionReportExcel(sessionId) {
   const participantColumns = ["Rank", "Nickname"];
   if (includeEmail) participantColumns.push("Email");
   if (includeMobile) participantColumns.push("Mobile");
+  if (includeIp) participantColumns.push("IP address");
   if (showScore) {
     participantColumns.push(
       "Questions answered",
@@ -516,6 +560,7 @@ async function buildCombinedSessionReportExcel(sessionId) {
         nickname: row.nickname,
         email: row.email || "",
         mobile: row.mobile || "",
+        ip_address: row.ip_address || "",
         questions_answered: row.responses_submitted,
         correct_count: null,
         total_score: row.score,
@@ -530,6 +575,7 @@ async function buildCombinedSessionReportExcel(sessionId) {
     const values = [index + 1, row.nickname];
     if (includeEmail) values.push(row.email || "");
     if (includeMobile) values.push(row.mobile || "");
+    if (includeIp) values.push(row.ip_address || "");
     if (showScore) {
       values.push(
         row.questions_answered,
@@ -576,6 +622,7 @@ async function buildCombinedSessionReportExcel(sessionId) {
     { width: 10 },
     { width: 18 },
     { width: 42 },
+    { width: 12 },
     { width: 28 },
     { width: 10 },
     { width: 10 }
@@ -584,14 +631,17 @@ async function buildCombinedSessionReportExcel(sessionId) {
 
   const rawResponseColumns = buildRawResponseColumns({
     includeEmail,
-    includeMobile
+    includeMobile,
+    includeIp
   });
   const rawSheet = workbook.addWorksheet("Responses");
   rawSheet.columns = rawResponseColumns.map((header) => ({
     width:
       header === "questionText" || header === "response"
         ? 42
-        : header === "sessionTitle" || header === "Participant_email"
+        : header === "sessionTitle" ||
+            header === "Participant_email" ||
+            header === "IP_address"
           ? 28
           : 16
   }));

@@ -10,6 +10,9 @@ const { startWeeklySummaryScheduler } = require("./services/weekly-summary-sched
 const {
   startPlanExpiryReminderScheduler
 } = require("./services/plan-expiry-reminder-scheduler.service");
+const {
+  startInactivityMailScheduler
+} = require("./services/inactivity-mail-scheduler.service");
 const { loadBlockedIpCache } = require("./services/blocked-ip.service");
 const { isRateLimitEnabled } = require("./utils/ip-rate-limit");
 
@@ -90,6 +93,7 @@ async function bootstrap() {
     startSessionAutoEndScheduler();
     startWeeklySummaryScheduler();
     startPlanExpiryReminderScheduler();
+    startInactivityMailScheduler();
     console.log("WebSocket server initialized");
   } catch (error) {
     console.error("Failed to start server:", error.message);

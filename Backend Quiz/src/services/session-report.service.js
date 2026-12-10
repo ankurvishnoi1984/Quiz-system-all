@@ -32,6 +32,15 @@ function surveySubTypeDisplay(subType) {
   return labels[subType] || subType || "—";
 }
 
+function countDistinctParticipantsAttempted(questionResponses) {
+  const ids = new Set();
+  for (const row of questionResponses || []) {
+    if (row.participant_id == null) continue;
+    ids.add(Number(row.participant_id));
+  }
+  return ids.size;
+}
+
 function mapQuestionBreakdownRow(question, index, options, responses) {
   const questionResponses = responses.filter(
     (row) => Number(row.question_id) === Number(question.question_id)
@@ -51,6 +60,7 @@ function mapQuestionBreakdownRow(question, index, options, responses) {
     is_quiz_mode: isSurveyQuestion(question) ? false : Boolean(question.is_quiz_mode),
     was_activated: question.live_activated_at != null,
     total_responses: questionResponses.length,
+    participants_attempted: countDistinctParticipantsAttempted(questionResponses),
     options: buildQuestionResponseBreakdown(question, options, responses)
   };
 }
@@ -205,6 +215,7 @@ async function getSessionSummaryReport({ sessionId, user, skipAccessCheck = fals
         "nickname",
         "email",
         "mobile",
+        "ip_address",
         "is_anonymous",
         "score",
         "joined_at"
@@ -293,6 +304,7 @@ async function getSessionSummaryReport({ sessionId, user, skipAccessCheck = fals
         nickname,
         email: String(participant.email || "").trim(),
         mobile: String(participant.mobile || "").trim(),
+        ip_address: String(participant.ip_address || "").trim(),
         responses_submitted: responseCountsByParticipant[participant.participant_id] || 0,
         score: Number(participant.score || 0)
       };
@@ -597,6 +609,7 @@ async function getSessionParticipantsReport({ sessionId, user, skipAccessCheck =
         "nickname",
         "email",
         "mobile",
+        "ip_address",
         "is_anonymous",
         "score",
         "joined_at"
@@ -612,6 +625,7 @@ async function getSessionParticipantsReport({ sessionId, user, skipAccessCheck =
             "nickname",
             "email",
             "mobile",
+            "ip_address",
             "is_anonymous",
             "score"
           ]
@@ -634,6 +648,7 @@ async function getSessionParticipantsReport({ sessionId, user, skipAccessCheck =
       nickname: participantDisplayName(participant, participantId),
       email: String(participant.email || "").trim(),
       mobile: String(participant.mobile || "").trim(),
+      ip_address: String(participant.ip_address || "").trim(),
       questions_answered: 0,
       correct_count: 0,
       total_score: Number(participant.score || 0),
@@ -655,6 +670,7 @@ async function getSessionParticipantsReport({ sessionId, user, skipAccessCheck =
         nickname: participantDisplayName(participant, participantId),
         email: String(participant?.email || "").trim(),
         mobile: String(participant?.mobile || "").trim(),
+        ip_address: String(participant?.ip_address || "").trim(),
         questions_answered: 0,
         correct_count: 0,
         total_score: Number(participant?.score || 0),
@@ -676,6 +692,7 @@ async function getSessionParticipantsReport({ sessionId, user, skipAccessCheck =
       nickname: stats.nickname,
       email: stats.email,
       mobile: stats.mobile,
+      ip_address: stats.ip_address,
       question_id: row.question_id,
       question_text: question?.question_text || "",
       answer: formatResponseAnswer(row, question, optionMap),
@@ -695,6 +712,7 @@ async function getSessionParticipantsReport({ sessionId, user, skipAccessCheck =
       nickname: stats.nickname,
       email: stats.email,
       mobile: stats.mobile,
+      ip_address: stats.ip_address,
       questions_answered: stats.questions_answered,
       correct_count: stats.correct_count,
       total_score: stats.total_score,
