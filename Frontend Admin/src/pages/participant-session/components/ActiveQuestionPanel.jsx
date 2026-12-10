@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { CheckCircle2, CircleDashed, ListChecks, Pencil } from 'lucide-react'
 import { QuestionMedia } from '../../../components/participant-session/QuestionMedia'
 import { FitText } from '../../../components/ui/FitText'
@@ -85,14 +85,42 @@ export function ActiveQuestionPanel({
   const useLockstepSubmit = Boolean(syncedQuestionLockstep && navigationEnabled)
   const panelRef = useRef(null)
   const actionsRef = useRef(null)
+  const resultsSectionRef = useRef(null)
   const hasMedia = Boolean(question?.media?.url)
   const contentKey = `${question?.id}:${question?.text || ''}:${question?.media?.url || ''}:${(question?.options || []).length}`
+  const showResultsSection = Boolean(
+    showCurrentQuestionLeaderboard || showCurrentSurveyResults,
+  )
   const densityId = useParticipantSubmitVisibleDensity({
     panelRef,
     actionsRef,
     contentKey,
     hasMedia,
   })
+
+  // When the host shows results (Zoom / embed / join), scroll them into view
+  // so participants do not have to hunt below the fold.
+  useEffect(() => {
+    if (!showResultsSection) return undefined
+    const el = resultsSectionRef.current
+    if (!el || typeof el.scrollIntoView !== 'function') return undefined
+
+    const scrollToResults = () => {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' })
+    }
+
+    const frame = window.requestAnimationFrame(scrollToResults)
+    const timer = window.setTimeout(scrollToResults, 160)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
+    }
+  }, [
+    showResultsSection,
+    question?.id,
+    surveyResultsLoading,
+    currentQuestionLeaderboard?.length,
+  ])
   const density = getParticipantDensityLevel(densityId)
   const questionSerial =
     Number.isFinite(Number(questionSerialNumber)) && Number(questionSerialNumber) > 0
@@ -508,17 +536,21 @@ export function ActiveQuestionPanel({
           </div>
         )}
 
-      {showCurrentQuestionLeaderboard && (
-        <QuestionLeaderboard entries={currentQuestionLeaderboard} />
-      )}
+      {showResultsSection ? (
+        <div ref={resultsSectionRef} className="scroll-mt-3 space-y-3">
+          {showCurrentQuestionLeaderboard ? (
+            <QuestionLeaderboard entries={currentQuestionLeaderboard} />
+          ) : null}
 
-      {showCurrentSurveyResults && (
-        <QuestionSurveyResults
-          question={question}
-          results={surveyResults}
-          isLoading={surveyResultsLoading}
-        />
-      )}
+          {showCurrentSurveyResults ? (
+            <QuestionSurveyResults
+              question={question}
+              results={surveyResults}
+              isLoading={surveyResultsLoading}
+            />
+          ) : null}
+        </div>
+      ) : null}
     </section>
     </ParticipantFitProvider>
   )

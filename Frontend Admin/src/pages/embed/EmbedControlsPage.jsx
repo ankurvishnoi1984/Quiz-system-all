@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -420,6 +420,7 @@ export function EmbedControls({ sessionId, bare = false }) {
   const accessToken = useAuthStore((state) => state.accessToken)
   const logout = useAuthStore((state) => state.logout)
   const queryClient = useQueryClient()
+  const resultsListRef = useRef(null)
   const [error, setError] = useState('')
   const [hostLeaderboardOpen, setHostLeaderboardOpen] = useState(false)
 
@@ -709,6 +710,22 @@ export function EmbedControls({ sessionId, bare = false }) {
     () => optionBreakdown.reduce((sum, row) => sum + row.count, 0),
     [optionBreakdown],
   )
+
+  // Zoom host panel is short — after "Show results", bring the breakdown into view.
+  useEffect(() => {
+    if (!activeQuestion?.showLeaderboard) return undefined
+    const el = resultsListRef.current
+    if (!el || typeof el.scrollIntoView !== 'function') return undefined
+    const scrollToResults = () => {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' })
+    }
+    const frame = window.requestAnimationFrame(scrollToResults)
+    const timer = window.setTimeout(scrollToResults, 160)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
+    }
+  }, [activeQuestion?.showLeaderboard, activeQuestion?.id, optionBreakdown.length])
 
   const showQuizTimer = Boolean(sessionQuizTotalTimeEnabled && session?.started_at)
   const questionDeadlineMs = useMemo(() => {
@@ -1027,7 +1044,7 @@ export function EmbedControls({ sessionId, bare = false }) {
           <EmbedQuestionMediaToggle media={activeQuestion.media} />
 
           {optionBreakdown.length ? (
-            <ul className="space-y-1">
+            <ul ref={resultsListRef} className="scroll-mt-2 space-y-1">
               {optionBreakdown.map((option) => {
                 const percent =
                   optionTotal > 0 ? Math.round((option.count / optionTotal) * 100) : 0
