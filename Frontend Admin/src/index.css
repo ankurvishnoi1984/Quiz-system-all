@@ -1599,3 +1599,43 @@
     box-shadow: none !important;
   }
 }
+
+/* Zoom in-meeting app: High Voltage logo palette with a light navy product touch */
+.zoom-hv-session.participant-session-bg {
+  --pt-accent: #1365b0;
+  --pt-accent-strong: #0c4578;
+  --pt-accent-soft: #e8f3fb;
+  --pt-heading: #0c4578;
+  --pt-surface-border: rgba(19, 101, 176, 0.28);
+  --pt-option-border: rgba(19, 101, 176, 0.22);
+  --pt-option-hover-bg: #eef6fb;
+  --pt-option-selected-bg: #d6e8f6;
+  --pt-option-selected-ring: rgba(19, 101, 176, 0.28);
+  --pt-badge-bg: #e8f3fb;
+  --pt-badge-fg: #1365b0;
+  --pt-btn-secondary-border: rgba(19, 101, 176, 0.28);
+  --pt-btn-secondary-hover: #e8f3fb;
+  background-color: #dceaf5;
+  background-image:
+    radial-gradient(ellipse 100% 70% at 0% 0%, rgba(19, 101, 176, 0.2), transparent 55%),
+    radial-gradient(ellipse 80% 55% at 100% 0%, rgba(242, 175, 0, 0.14), transparent 50%),
+    radial-gradient(ellipse 70% 50% at 80% 100%, rgba(220, 34, 45, 0.06), transparent 55%),
+    radial-gradient(ellipse 60% 40% at 10% 90%, rgba(27, 75, 107, 0.1), transparent 50%),
+    linear-gradient(160deg, #d4e6f4 0%, #eef4f9 40%, #f5f8fb 70%, #e8f0f6 100%);
+}
+
+[data-zoom-brand='highvoltage'] .rounded-xl.border-blue-200\/70,
+[data-zoom-brand='highvoltage'] .rounded-2xl.border-blue-200\/70 {
+  border-color: rgba(19, 101, 176, 0.28);
+  box-shadow: 0 1px 2px rgba(19, 101, 176, 0.08);
+}
+
+[data-zoom-brand='highvoltage'] button.bg-navy-800,
+[data-zoom-brand='highvoltage'] button.bg-navy-900 {
+  background-color: #1365b0;
+}
+
+[data-zoom-brand='highvoltage'] button.bg-navy-800:hover,
+[data-zoom-brand='highvoltage'] button.bg-navy-900:hover {
+  background-color: #0f5a9e;
+}

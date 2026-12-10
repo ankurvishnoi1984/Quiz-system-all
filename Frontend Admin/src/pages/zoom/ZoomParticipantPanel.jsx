@@ -243,15 +243,15 @@ export default function ZoomParticipantPanel({ context }) {
 
   if (phase === 'ready' && joinResult?.sessionCode) {
     return (
-      <div className="min-h-dvh bg-slate-50">
-        <ParticipantSessionPage embed sessionCode={joinResult.sessionCode} />
+      <div className="min-h-dvh bg-[linear-gradient(160deg,#DCEAF5_0%,#F3F7FA_42%,#EEF4F9_72%,#E8F0F6_100%)]">
+        <ParticipantSessionPage embed brandTheme="highvoltage" sessionCode={joinResult.sessionCode} />
       </div>
     )
   }
 
   if (phase === 'loading') {
     return (
-      <EmbedShell>
+      <EmbedShell brandTheme>
         <p className="rounded-xl border border-blue-200/70 bg-white p-4 text-sm text-slate-600">
           Joining the quiz for this Zoom meeting…
         </p>
@@ -261,15 +261,15 @@ export default function ZoomParticipantPanel({ context }) {
 
   if (phase === 'waiting_launch') {
     return (
-      <EmbedShell>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+      <EmbedShell brandTheme>
+        <div className="rounded-xl border border-[#F2AF00]/55 border-l-[4px] border-l-[#F2AF00] bg-[#FFF6DB]/90 p-4 text-sm text-[#8A6200]">
           <p className="font-semibold">Waiting for the host to launch</p>
-          <p className="mt-1 text-xs leading-relaxed text-amber-900/80">
+          <p className="mt-1 text-xs leading-relaxed text-[#8A6200]/85">
             The quiz is linked to this meeting. When the host taps{' '}
             <span className="font-semibold">Launch</span>, this screen updates automatically — no
             refresh needed.
           </p>
-          {error ? <p className="mt-2 text-[11px] text-amber-800/80">{error}</p> : null}
+          {error ? <p className="mt-2 text-[11px] text-[#8A6200]/80">{error}</p> : null}
         </div>
       </EmbedShell>
     )
@@ -277,16 +277,16 @@ export default function ZoomParticipantPanel({ context }) {
 
   if (phase === 'unbound') {
     return (
-      <EmbedShell>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+      <EmbedShell brandTheme>
+        <div className="rounded-xl border border-[#1365B0]/30 border-l-[4px] border-l-[#F2AF00] bg-[#E8F3FB]/90 p-4 text-sm text-[#0C4578]">
           <p className="font-semibold">Waiting for the host</p>
-          <p className="mt-1 text-xs leading-relaxed text-amber-900/80">
+          <p className="mt-1 text-xs leading-relaxed text-[#1365B0]/85">
             The host needs to link a quiz session and tap{' '}
             <span className="font-semibold">Open for everyone</span> so you can join. This screen
             refreshes automatically.
           </p>
           {context.source === 'mock' ? (
-            <p className="mt-2 text-[11px] text-amber-800">Mock meeting: {context.meetingUuid}</p>
+            <p className="mt-2 text-[11px] text-[#1365B0]/80">Mock meeting: {context.meetingUuid}</p>
           ) : null}
         </div>
       </EmbedShell>
@@ -295,14 +295,14 @@ export default function ZoomParticipantPanel({ context }) {
 
   if (phase === 'error') {
     return (
-      <EmbedShell>
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      <EmbedShell brandTheme>
+        <div className="rounded-xl border border-[#DC222D]/35 border-l-[4px] border-l-[#DC222D] bg-[#FDECEC] p-4 text-sm text-[#8F161E]">
           <p className="font-semibold">Could not join</p>
           <p className="mt-1 text-xs">{error}</p>
           <button
             type="button"
             onClick={() => tryResolveBinding({ quiet: false })}
-            className="mt-3 h-10 w-full rounded-lg bg-navy-800 text-sm font-semibold text-white transition hover:bg-navy-900"
+            className="mt-3 h-10 w-full rounded-lg bg-[#1365B0] text-sm font-semibold text-white shadow-sm shadow-[#1365B0]/25 transition hover:bg-[#0F5A9E]"
           >
             Try again
           </button>
@@ -312,9 +312,9 @@ export default function ZoomParticipantPanel({ context }) {
   }
 
   return (
-    <EmbedShell>
+    <EmbedShell brandTheme>
       <form
-        className="space-y-3 rounded-xl border border-blue-200/70 bg-white p-4 shadow-sm"
+        className="space-y-3 rounded-xl border border-[#1365B0]/25 border-l-[4px] border-l-[#F2AF00] bg-white/95 p-4 shadow-sm shadow-[#1365B0]/8"
         onSubmit={(event) => {
           event.preventDefault()
           doJoin(binding, { nickname, email, mobile })

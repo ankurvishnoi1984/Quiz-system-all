@@ -32,11 +32,11 @@ function messageForResolveError(err) {
 
 function BrowserDemoBanner() {
   return (
-    <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+    <div className="rounded-xl border border-[#F2AF00]/50 border-l-[4px] border-l-[#F2AF00] bg-[#FFF6DB]/90 px-3 py-2 text-xs text-[#8A6200]">
       <p className="font-semibold">Browser demo</p>
-      <p className="mt-0.5 leading-relaxed text-amber-900/80">
+      <p className="mt-0.5 leading-relaxed text-[#8A6200]/85">
         Not inside Zoom. You can sign in and link a session here for local testing. For the real
-        Slido-like flow, start a meeting → bottom toolbar <span className="font-semibold">Apps</span>{' '}
+        in-meeting flow, start a meeting → bottom toolbar <span className="font-semibold">Apps</span>{' '}
         (or More → Apps) → open this app.
       </p>
     </div>
@@ -181,7 +181,7 @@ export default function ZoomAppPage() {
       }
     }
     return (
-      <EmbedShell>
+      <EmbedShell brandTheme>
         <p className="rounded-xl border border-blue-200/70 bg-white p-4 text-sm text-slate-600">
           Starting Zoom Quiz app…
         </p>
@@ -210,8 +210,8 @@ export default function ZoomAppPage() {
         : 'Check Marketplace → Features → Zoom App SDK and domain allow-list (both custom domains Allowed), then remove/re-add the app and Try again.'
     const showSdkPanel = sdkFailed && (likelyZoom || linuxZoom)
     return (
-      <EmbedShell>
-        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+      <EmbedShell brandTheme>
+        <div className="rounded-xl border border-[#1365B0]/30 border-l-[4px] border-l-[#F2AF00] bg-[#E8F3FB]/90 p-4 text-sm text-[#0C4578]">
           <p className="font-semibold">
             {outOfMeeting
               ? 'Open from a Zoom meeting'
@@ -222,9 +222,9 @@ export default function ZoomAppPage() {
           <p className="mt-1 text-xs leading-relaxed">{error}</p>
           {showSdkPanel ? (
             <>
-              <p className="mt-2 text-xs leading-relaxed text-amber-900/80">{sdkHint}</p>
+              <p className="mt-2 text-xs leading-relaxed text-[#1365B0]/85">{sdkHint}</p>
               {bridgeDiag ? (
-                <pre className="mt-2 max-h-40 overflow-auto rounded-lg border border-amber-200/80 bg-white/80 p-2 text-[10px] leading-relaxed text-slate-700">
+                <pre className="mt-2 max-h-40 overflow-auto rounded-lg border border-[#1365B0]/20 bg-white/80 p-2 text-[10px] leading-relaxed text-slate-700">
                   {`origin=${bridgeDiag.origin}
 os=${bridgeDiag.os}
 bridge=${bridgeDiag.bridge}
@@ -240,7 +240,7 @@ ua=${bridgeDiag.uaSnippet}`}
               ) : null}
             </>
           ) : (
-            <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-amber-900/80">
+            <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs leading-relaxed text-[#1365B0]/85">
               <li>Click New Meeting (or join a meeting you host).</li>
               <li>
                 On the <span className="font-semibold">bottom meeting toolbar</span>, click{' '}
@@ -255,12 +255,12 @@ ua=${bridgeDiag.uaSnippet}`}
           <button
             type="button"
             onClick={handleRetry}
-            className="mt-3 h-10 w-full rounded-lg bg-navy-800 text-sm font-semibold text-white transition hover:bg-navy-900"
+            className="mt-3 h-10 w-full rounded-lg bg-[#1365B0] text-sm font-semibold text-white shadow-sm shadow-[#1365B0]/25 transition hover:bg-[#0F5A9E]"
           >
             Try again
           </button>
           {!likelyZoom && !linuxZoom ? (
-            <p className="mt-3 text-[11px] text-amber-800">
+            <p className="mt-3 text-[11px] text-[#1365B0]/80">
               Or open in the browser:{' '}
               <code className="rounded bg-white/70 px-1">
                 /zoom/app?mockMeetingUuid=dev-1&amp;mockRole=host&amp;sessionCode=ABC123
@@ -283,7 +283,7 @@ ua=${bridgeDiag.uaSnippet}`}
 
   // Banner only — do not wrap another min-h-dvh EmbedShell above the host/participant panel.
   return (
-    <div className="bg-slate-50">
+    <div className="bg-[linear-gradient(160deg,#DCEAF5_0%,#F3F7FA_42%,#EEF4F9_72%,#E8F0F6_100%)]">
       <div className="mx-auto max-w-md space-y-3 px-3 pt-3">
         <BrowserDemoBanner />
       </div>

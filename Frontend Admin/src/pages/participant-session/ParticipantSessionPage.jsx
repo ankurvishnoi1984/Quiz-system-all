@@ -123,7 +123,11 @@ import {
   isSessionOpenForNewJoin,
 } from './utils/joinFlow'
 
-function ParticipantSessionPage({ embed = false, sessionCode: sessionCodeProp = null }) {
+function ParticipantSessionPage({
+  embed = false,
+  brandTheme = null,
+  sessionCode: sessionCodeProp = null,
+}) {
   const { sessionId } = useParams()
   const location = useLocation()
   const [searchParams] = useSearchParams()
@@ -131,6 +135,9 @@ function ParticipantSessionPage({ embed = false, sessionCode: sessionCodeProp = 
   const { participantToken, joinedUser, joinedSessionCode, setParticipant } = useParticipantStore()
 
   const embedMode = Boolean(embed) || isParticipantEmbedPath(location.pathname) || isRunningInIframe()
+  const zoomBrandTheme =
+    brandTheme === 'highvoltage' ||
+    (embedMode && String(location.pathname || '').includes('/zoom'))
   const queryIdentity = useMemo(
     () => parseJoinIdentityFromSearch(searchParams.toString()),
     [searchParams],
@@ -2182,18 +2189,21 @@ function ParticipantSessionPage({ embed = false, sessionCode: sessionCodeProp = 
   const isCurrentQuestionLeaderboardVisible = question?.id
     ? Boolean(questionLbVisibleByQuestion[String(question.id)])
     : false
+  const hasLocalAnswerForResults = Boolean(
+    question && participantQuestionHasAnswer(question, currentResponse),
+  )
+  const canShowHostResults =
+    step === 'active' &&
+    isCurrentQuestionLeaderboardVisible &&
+    Boolean(questionLockedBySubmission || submitted || hasLocalAnswerForResults)
+
   const showCurrentQuestionLeaderboard =
     !question?.isSurvey &&
     questionSupportsLeaderboard(question) &&
-    isCurrentQuestionLeaderboardVisible &&
-    step === 'active' &&
-    Boolean(questionLockedBySubmission || submitted)
+    canShowHostResults
 
   const showCurrentSurveyResults =
-    questionSupportsParticipantResults(question) &&
-    isCurrentQuestionLeaderboardVisible &&
-    step === 'active' &&
-    Boolean(questionLockedBySubmission || submitted)
+    questionSupportsParticipantResults(question) && canShowHostResults
 
   const tabSwitchDetectionEnabled = Boolean(session?.tab_switch_detection_enabled)
   const tabSwitchBlockAfter =
@@ -3388,6 +3398,8 @@ function ParticipantSessionPage({ embed = false, sessionCode: sessionCodeProp = 
   return (
     <main
       className={`participant-session-bg ${
+        zoomBrandTheme ? 'zoom-hv-session' : ''
+      } ${
         showParticipantPodium
           ? embedMode
             ? 'flex h-dvh min-h-dvh flex-col overflow-hidden p-2 sm:p-3'
@@ -3397,6 +3409,7 @@ function ParticipantSessionPage({ embed = false, sessionCode: sessionCodeProp = 
             : 'h-dvh min-h-dvh overflow-x-hidden overflow-y-auto overscroll-y-contain p-4 pb-[max(2rem,env(safe-area-inset-bottom))] md:h-auto md:min-h-screen md:overflow-visible md:pb-6 md:p-6'
       }`}
       data-participant-theme={participantTheme}
+      data-zoom-brand={zoomBrandTheme ? 'highvoltage' : undefined}
       style={participantThemeStyle}
     >
       {showParticipantInstructions ? (
@@ -3439,6 +3452,7 @@ function ParticipantSessionPage({ embed = false, sessionCode: sessionCodeProp = 
                   joinedUser?.id ?? leaderboardMe?.participant_id ?? null
                 }
                 topN={normalizeLeaderboardTopN(session?.leaderboard_top_n)}
+                brandTheme={zoomBrandTheme}
               />
             )}
             <CertificateDownloadButton
@@ -3587,6 +3601,7 @@ function ParticipantSessionPage({ embed = false, sessionCode: sessionCodeProp = 
             showCurrentSurveyResults={showCurrentSurveyResults}
             surveyResults={surveyResultsQuery.data}
             surveyResultsLoading={surveyResultsQuery.isLoading}
+            brandTheme={zoomBrandTheme}
             onTagsInputChange={setTagsInput}
             onAddTag={handleAddWordCloudTag}
             onSelectOption={handleSelectOption}

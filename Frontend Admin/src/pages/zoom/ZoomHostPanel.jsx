@@ -35,7 +35,7 @@ function ZoomContextBanner({
   onRetrySdk,
 }) {
   return (
-    <div className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900">
+    <div className="rounded-xl border border-[#1365B0]/30 border-l-[4px] border-l-[#F2AF00] bg-[#E8F3FB]/90 px-3 py-2 text-xs text-[#0C4578]">
       <p className="font-semibold">
         {linuxUnsupported
           ? 'Zoom Apps SDK not supported on Linux'
@@ -43,7 +43,7 @@ function ZoomContextBanner({
             ? 'Zoom SDK did not connect'
             : 'Zoom meeting linked'}
       </p>
-      <p className="mt-0.5 break-all text-[11px] text-sky-800/80">
+      <p className="mt-0.5 break-all text-[11px] text-[#1365B0]/80">
         {context.meetingUuid}
         {context.source === 'mock' && !sdkFailedInsideZoom ? ' · mock mode' : ''}
         {sdkFailedInsideZoom ? ' · SDK unavailable' : ''}
@@ -111,8 +111,8 @@ function OpenForEveryoneCard({
     <div
       className={`rounded-xl border px-2.5 py-2 ${
         waiting
-          ? 'border-amber-200 bg-amber-50 text-amber-950'
-          : 'border-emerald-200 bg-emerald-50/80 text-emerald-950'
+          ? 'border-[#F2AF00]/50 bg-[#FFF6DB]/90 text-[#8A6200]'
+          : 'border-[#1365B0]/35 bg-[#E8F3FB]/90 text-[#0C4578]'
       }`}
     >
       <div className="flex items-center gap-2">
@@ -121,7 +121,7 @@ function OpenForEveryoneCard({
           type="button"
           disabled={!enabled || busy || mockMode || linuxUnsupported}
           onClick={onOpen}
-          className="h-8 shrink-0 rounded-lg bg-emerald-700 px-2.5 text-[11px] font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-50"
+          className="h-8 shrink-0 rounded-lg bg-[#1365B0] px-2.5 text-[11px] font-semibold text-white shadow-sm shadow-[#1365B0]/25 transition hover:bg-[#0F5A9E] disabled:opacity-50"
         >
           {busy ? 'Opening…' : collaborateActive ? 'Invite again' : 'Open for everyone'}
         </button>
@@ -158,8 +158,8 @@ function OpenForEveryoneCard({
 function SuggestedSessionCard({ sessionCode, busy, onLink }) {
   if (!sessionCode) return null
   return (
-    <div className="rounded-xl border border-sky-200 bg-white px-3 py-3 text-xs text-slate-700 shadow-sm">
-      <p className="font-semibold text-sm text-navy-900">Suggested from Share</p>
+    <div className="rounded-xl border border-[#1365B0]/25 border-l-[4px] border-l-[#F2AF00] bg-white px-3 py-3 text-xs text-slate-700 shadow-sm shadow-[#1365B0]/8">
+      <p className="text-sm font-semibold text-[#0C4578]">Suggested from Share</p>
       <p className="mt-1 leading-relaxed text-slate-600">
         Link session{' '}
         <span className="font-mono font-semibold tracking-widest">{sessionCode}</span> to this
@@ -169,7 +169,7 @@ function SuggestedSessionCard({ sessionCode, busy, onLink }) {
         type="button"
         disabled={busy}
         onClick={onLink}
-        className="mt-3 h-10 w-full rounded-lg bg-navy-800 text-sm font-semibold text-white transition hover:bg-navy-900 disabled:opacity-60"
+        className="mt-3 h-10 w-full rounded-lg bg-[#1365B0] text-sm font-semibold text-white shadow-sm shadow-[#1365B0]/25 transition hover:bg-[#0F5A9E] disabled:opacity-60"
       >
         {busy ? 'Linking…' : `Link ${sessionCode}`}
       </button>
@@ -327,7 +327,7 @@ export default function ZoomHostPanel({ context }) {
 
   if (!user) {
     return (
-      <EmbedShell>
+      <EmbedShell brandTheme>
         <div className="rounded-xl border border-blue-200/70 bg-white p-3 text-xs text-slate-600">
           Sign in to control the quiz for this Zoom meeting.
           {suggestedCode ? (
@@ -349,7 +349,7 @@ export default function ZoomHostPanel({ context }) {
 
   if (loading) {
     return (
-      <EmbedShell>
+      <EmbedShell brandTheme>
         <p className="rounded-xl border border-blue-200/70 bg-white p-4 text-sm text-slate-600">
           Checking Zoom meeting…
         </p>
@@ -362,7 +362,7 @@ export default function ZoomHostPanel({ context }) {
 
   if (accessDenied && sessionId) {
     return (
-      <EmbedShell>
+      <EmbedShell brandTheme>
         <ZoomContextBanner
           context={context}
           binding={binding}
@@ -402,7 +402,7 @@ export default function ZoomHostPanel({ context }) {
 
   if (!sessionId) {
     return (
-      <EmbedShell>
+      <EmbedShell brandTheme>
         <ZoomContextBanner
           context={context}
           binding={null}
@@ -447,7 +447,7 @@ export default function ZoomHostPanel({ context }) {
   }
 
   return (
-    <EmbedShell>
+    <EmbedShell brandTheme>
       <ZoomContextBanner
         context={context}
         binding={binding}
@@ -473,7 +473,7 @@ export default function ZoomHostPanel({ context }) {
           {error}
         </p>
       ) : null}
-      <EmbedControls bare sessionId={String(sessionId)} />
+      <EmbedControls bare brandTheme sessionId={String(sessionId)} />
     </EmbedShell>
   )
 }

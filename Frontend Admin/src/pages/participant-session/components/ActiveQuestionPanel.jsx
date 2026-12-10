@@ -69,6 +69,7 @@ export function ActiveQuestionPanel({
   showCurrentSurveyResults,
   surveyResults,
   surveyResultsLoading,
+  brandTheme = false,
   onTagsInputChange,
   onAddTag,
   onSelectOption,
@@ -98,22 +99,39 @@ export function ActiveQuestionPanel({
     hasMedia,
   })
 
-  // When the host shows results (Zoom / embed / join), scroll them into view
-  // so participants do not have to hunt below the fold.
+  // When the host shows results (esp. Zoom CEF), jump the scroll container so
+  // participants see rankings / MCQ results without hunting below the fold.
   useEffect(() => {
     if (!showResultsSection) return undefined
     const el = resultsSectionRef.current
-    if (!el || typeof el.scrollIntoView !== 'function') return undefined
+    if (!el) return undefined
 
     const scrollToResults = () => {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start', inline: 'nearest' })
+      const scroller =
+        el.closest('.participant-session-bg') ||
+        el.closest('[data-zoom-brand]') ||
+        null
+      if (scroller && typeof scroller.scrollTop === 'number') {
+        const top =
+          el.getBoundingClientRect().top -
+          scroller.getBoundingClientRect().top +
+          scroller.scrollTop -
+          8
+        scroller.scrollTop = Math.max(0, top)
+        return
+      }
+      if (typeof el.scrollIntoView === 'function') {
+        el.scrollIntoView({ behavior: 'auto', block: 'start', inline: 'nearest' })
+      }
     }
 
     const frame = window.requestAnimationFrame(scrollToResults)
-    const timer = window.setTimeout(scrollToResults, 160)
+    const timer = window.setTimeout(scrollToResults, 180)
+    const timer2 = window.setTimeout(scrollToResults, 450)
     return () => {
       window.cancelAnimationFrame(frame)
       window.clearTimeout(timer)
+      window.clearTimeout(timer2)
     }
   }, [
     showResultsSection,
@@ -539,7 +557,10 @@ export function ActiveQuestionPanel({
       {showResultsSection ? (
         <div ref={resultsSectionRef} className="scroll-mt-3 space-y-3">
           {showCurrentQuestionLeaderboard ? (
-            <QuestionLeaderboard entries={currentQuestionLeaderboard} />
+            <QuestionLeaderboard
+              entries={currentQuestionLeaderboard}
+              brandTheme={brandTheme}
+            />
           ) : null}
 
           {showCurrentSurveyResults ? (
@@ -547,6 +568,7 @@ export function ActiveQuestionPanel({
               question={question}
               results={surveyResults}
               isLoading={surveyResultsLoading}
+              brandTheme={brandTheme}
             />
           ) : null}
         </div>

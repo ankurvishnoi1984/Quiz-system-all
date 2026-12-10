@@ -1,3 +1,5 @@
+import { HV_RANK_PALETTES, hvPaletteForRank } from './highVoltageBrand'
+
 /** Five rotating rank palettes — rank 1→0, rank 6→0 again, etc. */
 export const RANK_PALETTES = [
   {
@@ -42,7 +44,10 @@ export const RANK_PALETTES = [
   },
 ]
 
-export function paletteForRank(displayRank) {
+export { HV_RANK_PALETTES }
+
+export function paletteForRank(displayRank, variant = 'default') {
+  if (variant === 'highvoltage') return hvPaletteForRank(displayRank)
   const n = Number(displayRank)
   if (!Number.isFinite(n) || n < 1) return RANK_PALETTES[0]
   return RANK_PALETTES[(n - 1) % RANK_PALETTES.length]

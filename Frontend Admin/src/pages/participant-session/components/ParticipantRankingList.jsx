@@ -39,10 +39,11 @@ function RankingRow({
   timeMode = 'question',
   animationIndex = 0,
   youLabel = false,
+  paletteVariant = 'default',
 }) {
   const rowPadding = compact ? 'px-3 py-2' : 'px-4 py-3'
   const isFirst = Number(displayRank) === 1
-  const palette = paletteForRank(displayRank)
+  const palette = paletteForRank(displayRank, paletteVariant)
 
   return (
     <div
@@ -92,6 +93,7 @@ export function ParticipantRankingList({
   compact = false,
   highlightParticipantId = null,
   viewerEntry = null,
+  paletteVariant = 'default',
 }) {
   const rows = normalizeLeaderboardEntries(entries)
   const topLimit = limit != null ? limit : rows.length
@@ -143,6 +145,7 @@ export function ParticipantRankingList({
             timeMode={timeMode}
             animationIndex={0}
             youLabel
+            paletteVariant={paletteVariant}
           />
           {topRows.length ? (
             <p className="pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
@@ -164,6 +167,7 @@ export function ParticipantRankingList({
             timeMode={timeMode}
             animationIndex={idx + (pinnedViewer ? 1 : 0)}
             youLabel={isYou}
+            paletteVariant={paletteVariant}
           />
         )
       })}

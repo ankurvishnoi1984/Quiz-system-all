@@ -294,9 +294,16 @@ function buildEmbedSlides(mappedQuestions, distributedPresentMode) {
  * It signs in inside the frame because browsers keep iframe storage separate from the main tab,
  * so an existing dashboard login is not visible here.
  */
-export function EmbedShell({ children }) {
+export function EmbedShell({ children, brandTheme = false }) {
   return (
-    <div className="min-h-dvh bg-slate-50 px-3 py-3 text-slate-800">
+    <div
+      className={`min-h-dvh px-3 py-3 text-slate-800 ${
+        brandTheme
+          ? 'bg-[linear-gradient(160deg,#DCEAF5_0%,#F3F7FA_42%,#EEF4F9_72%,#E8F0F6_100%)]'
+          : 'bg-slate-50'
+      }`}
+      data-zoom-brand={brandTheme ? 'highvoltage' : undefined}
+    >
       <div className="mx-auto max-w-md space-y-3">{children}</div>
     </div>
   )
@@ -416,7 +423,7 @@ export function SessionCodePrompt({ onResolved, bare = false, initialCode = '' }
   return <EmbedShell>{form}</EmbedShell>
 }
 
-export function EmbedControls({ sessionId, bare = false }) {
+export function EmbedControls({ sessionId, bare = false, brandTheme = false }) {
   const accessToken = useAuthStore((state) => state.accessToken)
   const logout = useAuthStore((state) => state.logout)
   const queryClient = useQueryClient()
@@ -802,7 +809,8 @@ export function EmbedControls({ sessionId, bare = false }) {
     setHostLeaderboardOpen(true)
   }, [])
 
-  const wrap = (node) => (bare ? node : <EmbedShell>{node}</EmbedShell>)
+  const wrap = (node) =>
+    bare ? node : <EmbedShell brandTheme={brandTheme}>{node}</EmbedShell>
 
   if (isError || (!isLoading && !session)) {
     return wrap(
@@ -854,25 +862,41 @@ export function EmbedControls({ sessionId, bare = false }) {
   }
 
   return wrap(
-    <div className="space-y-2">
-      <div className="rounded-xl border border-blue-200/70 bg-white p-2.5 shadow-sm">
+    <div className={`space-y-2 ${brandTheme ? 'zoom-hv-host' : ''}`} data-zoom-brand={brandTheme ? 'highvoltage' : undefined}>
+      <div
+        className={`rounded-xl border bg-white p-2.5 shadow-sm ${
+          brandTheme
+            ? 'border-[#1365B0]/25 border-l-[4px] border-l-[#F2AF00] shadow-[#1365B0]/8'
+            : 'border-blue-200/70'
+        }`}
+      >
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-navy-900">{session.title}</p>
+            <p className={`truncate text-sm font-bold ${brandTheme ? 'text-[#0C4578]' : 'text-navy-900'}`}>
+              {session.title}
+            </p>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <span
                 className={`inline-flex h-6 items-center rounded-md px-2 text-[10px] font-bold uppercase tracking-wide ${
                   isLive
-                    ? 'bg-emerald-100 text-emerald-800'
+                    ? brandTheme
+                      ? 'bg-[#E8F3FB] text-[#0C4578]'
+                      : 'bg-emerald-100 text-emerald-800'
                     : session?.status === 'paused'
-                      ? 'bg-amber-100 text-amber-900'
+                      ? brandTheme
+                        ? 'bg-[#FFF6DB] text-[#8A6200]'
+                        : 'bg-amber-100 text-amber-900'
                       : 'bg-slate-100 text-slate-600'
                 }`}
               >
                 {session.status}
               </span>
               <span
-                className="inline-flex h-6 items-center gap-1 rounded-md border border-blue-100 bg-slate-50 px-2 text-[11px] font-semibold tabular-nums text-navy-800"
+                className={`inline-flex h-6 items-center gap-1 rounded-md border px-2 text-[11px] font-semibold tabular-nums ${
+                  brandTheme
+                    ? 'border-[#1365B0]/20 bg-[#E8F3FB]/70 text-[#0C4578]'
+                    : 'border-blue-100 bg-slate-50 text-navy-800'
+                }`}
                 title="Total participants who joined this session"
               >
                 <Users className="size-3 text-slate-500" aria-hidden />
@@ -881,19 +905,37 @@ export function EmbedControls({ sessionId, bare = false }) {
               </span>
               {isLive ? (
                 <span
-                  className="inline-flex h-6 items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 text-[11px] font-semibold tabular-nums text-emerald-800"
+                  className={`inline-flex h-6 items-center gap-1.5 rounded-md border px-2 text-[11px] font-semibold tabular-nums ${
+                    brandTheme
+                      ? 'border-[#1365B0]/25 bg-[#E8F3FB] text-[#0C4578]'
+                      : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  }`}
                   title="Participants currently connected"
                 >
                   <span className="relative flex size-1.5 shrink-0" aria-hidden>
-                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex size-1.5 rounded-full bg-emerald-500" />
+                    <span
+                      className={`absolute inline-flex size-full animate-ping rounded-full opacity-75 ${
+                        brandTheme ? 'bg-[#1365B0]' : 'bg-emerald-400'
+                      }`}
+                    />
+                    <span
+                      className={`relative inline-flex size-1.5 rounded-full ${
+                        brandTheme ? 'bg-[#1365B0]' : 'bg-emerald-500'
+                      }`}
+                    />
                   </span>
                   <span>{liveParticipantsCount}</span>
-                  <span className="font-medium text-emerald-700/80">live</span>
+                  <span className={`font-medium ${brandTheme ? 'text-[#1365B0]/80' : 'text-emerald-700/80'}`}>
+                    live
+                  </span>
                 </span>
               ) : null}
               <span
-                className="inline-flex h-6 max-w-full items-center truncate rounded-md border border-blue-200/80 bg-white px-2 text-[11px] font-semibold text-navy-800"
+                className={`inline-flex h-6 max-w-full items-center truncate rounded-md border bg-white px-2 text-[11px] font-semibold ${
+                  brandTheme
+                    ? 'border-[#1365B0]/25 text-[#0C4578]'
+                    : 'border-blue-200/80 text-navy-800'
+                }`}
                 title={slideProgressLabel}
               >
                 {slideProgressLabel}
@@ -905,7 +947,13 @@ export function EmbedControls({ sessionId, bare = false }) {
             disabled={lifecycleMutation.isPending || session.status === 'completed'}
             onClick={() => lifecycleMutation.mutate(isLive ? 'end' : 'start')}
             className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold text-white transition disabled:opacity-50 ${
-              isLive ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
+              isLive
+                ? brandTheme
+                  ? 'bg-[#DC222D] hover:bg-[#B81C25]'
+                  : 'bg-rose-600 hover:bg-rose-700'
+                : brandTheme
+                  ? 'bg-[#1365B0] hover:bg-[#0F5A9E]'
+                  : 'bg-emerald-600 hover:bg-emerald-700'
             }`}
           >
             {isLive ? <Square className="size-3" /> : <Rocket className="size-3" />}
@@ -940,7 +988,13 @@ export function EmbedControls({ sessionId, bare = false }) {
       ) : null}
 
       {activeQuestion ? (
-        <div className="rounded-xl border border-blue-200/70 bg-white p-2.5 shadow-sm">
+        <div
+          className={`rounded-xl border bg-white p-2.5 shadow-sm ${
+            brandTheme
+              ? 'border-[#1365B0]/25 border-l-[4px] border-l-[#F2AF00] shadow-[#1365B0]/8'
+              : 'border-blue-200/70'
+          }`}
+        >
           <div className="mb-1.5 flex items-center justify-end gap-2">
             {optionTotal > 0 ? (
               <p className="mr-auto text-[10px] font-semibold uppercase tracking-wider text-slate-400">
