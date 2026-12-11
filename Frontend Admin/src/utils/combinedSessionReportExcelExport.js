@@ -5,35 +5,92 @@ import { formatExcelDateTime, DEFAULT_LOCALE, DEFAULT_TIMEZONE } from './userLoc
 
 const HV_HEADER_FILL = 'FF1365B0'
 const HV_HEADER_FONT = 'FFFFFFFF'
+const HV_GOLD = 'FFF2AF00'
+const HV_TITLE_VALUE_FILL = 'FFFFF4D6'
+const HV_META_LABEL_FILL = 'FFE8F3FB'
+const HV_METRIC_VALUE_FILL = 'FFF0F7FC'
+const HV_ZEBRA_FILL = 'FFF7FBFE'
 const HV_RATE_HIGH_FILL = 'FFD9EBF8'
 const HV_RATE_LOW_FILL = 'FFFADADD'
+const HV_SECTION_FILL = 'FF0F3D6B'
+
+function solidFill(argb) {
+  return { type: 'pattern', pattern: 'solid', fgColor: { argb } }
+}
 
 function applyRateFill(cell, percent) {
   if (percent == null || Number.isNaN(Number(percent))) return
   const value = Number(percent)
   if (value >= 70) {
-    cell.fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: HV_RATE_HIGH_FILL },
-    }
+    cell.fill = solidFill(HV_RATE_HIGH_FILL)
   } else if (value < 40) {
-    cell.fill = {
-      type: 'pattern',
-      pattern: 'solid',
-      fgColor: { argb: HV_RATE_LOW_FILL },
+    cell.fill = solidFill(HV_RATE_LOW_FILL)
+  }
+}
+
+function styleTitleBanner(sheet, rowNumber, title, columnSpan = 2) {
+  const row = sheet.getRow(rowNumber)
+  row.height = 30
+  sheet.mergeCells(rowNumber, 1, rowNumber, columnSpan)
+  for (let col = 1; col <= columnSpan; col += 1) {
+    const cell = row.getCell(col)
+    cell.fill = solidFill(HV_HEADER_FILL)
+    cell.border = {
+      bottom: { style: 'medium', color: { argb: HV_GOLD } },
     }
   }
+  const titleCell = row.getCell(1)
+  titleCell.value = title || 'Session report'
+  titleCell.font = { bold: true, size: 16, color: { argb: HV_HEADER_FONT } }
+  titleCell.alignment = { vertical: 'middle', horizontal: 'left' }
+}
+
+function styleSectionTitle(sheet, rowNumber, title, columnSpan = 2) {
+  const row = sheet.getRow(rowNumber)
+  row.height = 22
+  sheet.mergeCells(rowNumber, 1, rowNumber, columnSpan)
+  for (let col = 1; col <= columnSpan; col += 1) {
+    const cell = row.getCell(col)
+    cell.fill = solidFill(HV_SECTION_FILL)
+    cell.border = {
+      left: { style: 'medium', color: { argb: HV_GOLD } },
+    }
+  }
+  const titleCell = row.getCell(1)
+  titleCell.value = title
+  titleCell.font = { bold: true, size: 12, color: { argb: HV_HEADER_FONT } }
+  titleCell.alignment = { vertical: 'middle' }
 }
 
 function addKeyValueRows(sheet, rows, startRow = 1) {
   rows.forEach((entry, index) => {
-    const [label, value, ratePercent] = entry
+    const [label, value, ratePercent, highlight] = entry
     const row = sheet.getRow(startRow + index)
-    row.getCell(1).value = label
-    row.getCell(1).font = { bold: true }
+    const labelCell = row.getCell(1)
     const valueCell = row.getCell(2)
+    labelCell.value = label
+    labelCell.font = { bold: true, color: { argb: 'FF0F172A' } }
     valueCell.value = value ?? '—'
+
+    if (highlight === 'title') {
+      row.height = 24
+      labelCell.fill = solidFill(HV_HEADER_FILL)
+      labelCell.font = { bold: true, color: { argb: HV_HEADER_FONT } }
+      valueCell.fill = solidFill(HV_TITLE_VALUE_FILL)
+      valueCell.font = { bold: true, size: 13, color: { argb: 'FF0F3D6B' } }
+      valueCell.border = {
+        left: { style: 'medium', color: { argb: HV_GOLD } },
+        bottom: { style: 'thin', color: { argb: HV_GOLD } },
+      }
+    } else if (highlight === 'meta') {
+      labelCell.fill = solidFill(HV_META_LABEL_FILL)
+      valueCell.font = { bold: true }
+    } else if (highlight === 'metric') {
+      labelCell.fill = solidFill(HV_META_LABEL_FILL)
+      valueCell.fill = solidFill(HV_METRIC_VALUE_FILL)
+      valueCell.font = { bold: true, size: 12 }
+    }
+
     if (ratePercent != null) applyRateFill(valueCell, ratePercent)
   })
   return startRow + rows.length
@@ -42,21 +99,26 @@ function addKeyValueRows(sheet, rows, startRow = 1) {
 function styleHeaderRow(sheet, rowNumber, columnCount) {
   const row = sheet.getRow(rowNumber)
   row.font = { bold: true, color: { argb: HV_HEADER_FONT } }
-  row.fill = {
-    type: 'pattern',
-    pattern: 'solid',
-    fgColor: { argb: HV_HEADER_FILL },
-  }
+  row.fill = solidFill(HV_HEADER_FILL)
   for (let col = 1; col <= columnCount; col += 1) {
     row.getCell(col).border = {
-      bottom: { style: 'thin', color: { argb: 'FF9FC4E4' } },
+      bottom: { style: 'medium', color: { argb: HV_GOLD } },
+    }
+  }
+}
+
+function applyZebraRow(row, columnCount, isEven) {
+  if (!isEven) return
+  for (let col = 1; col <= columnCount; col += 1) {
+    const cell = row.getCell(col)
+    if (!cell.fill || cell.fill?.fgColor?.argb === '00000000') {
+      cell.fill = solidFill(HV_ZEBRA_FILL)
     }
   }
 }
 
 function addBreakdownSection(sheet, title, questions, startRow) {
-  sheet.getRow(startRow).getCell(1).value = title
-  sheet.getRow(startRow).getCell(1).font = { bold: true, size: 12 }
+  styleSectionTitle(sheet, startRow, title, 7)
   let row = startRow + 1
   const header = sheet.getRow(row)
   header.getCell(1).value = 'Question #'
@@ -69,6 +131,7 @@ function addBreakdownSection(sheet, title, questions, startRow) {
   styleHeaderRow(sheet, row, 7)
   row += 1
 
+  let dataIndex = 0
   for (const question of questions || []) {
     const options = question.options?.length
       ? question.options
@@ -85,6 +148,14 @@ function addBreakdownSection(sheet, title, questions, startRow) {
       const percentCell = dataRow.getCell(7)
       percentCell.value = option.percent != null ? `${option.percent}%` : '—'
       if (option.percent != null) applyRateFill(percentCell, option.percent)
+      if (index === 0) {
+        dataRow.getCell(1).font = { bold: true }
+        dataRow.getCell(3).font = { bold: true, color: { argb: 'FF0F3D6B' } }
+        dataRow.getCell(4).font = { bold: true }
+        dataRow.getCell(3).fill = solidFill(HV_META_LABEL_FILL)
+      }
+      applyZebraRow(dataRow, 7, dataIndex % 2 === 1)
+      dataIndex += 1
       row += 1
     })
   }
@@ -205,42 +276,48 @@ export async function exportCombinedSessionReportExcel({
     { width: 22 },
   ]
 
-  let nextRow = addKeyValueRows(summarySheet, [
-    ['Session title', summaryReport.session.title],
-    ['Host', summaryReport.session.host_name],
-    ['Department', summaryReport.session.department_name],
-    ['Date', formatDateTime(summaryReport.session.date)],
-    ['Duration', summaryReport.session.duration_label],
-    ['Status', summaryReport.session.status],
-    ['Total joined', summaryReport.summary.total_joined],
-    ['Total responded', summaryReport.summary.total_responded],
+  styleTitleBanner(summarySheet, 1, summaryReport.session.title || 'Session report', 8)
+  let nextRow = addKeyValueRows(
+    summarySheet,
     [
-      'Avg engagement rate',
-      `${summaryReport.summary.avg_engagement_rate_percent}%`,
-      summaryReport.summary.avg_engagement_rate_percent,
+      ['Session title', summaryReport.session.title, null, 'title'],
+      ['Host', summaryReport.session.host_name, null, 'meta'],
+      ['Department', summaryReport.session.department_name, null, 'meta'],
+      ['Date', formatDateTime(summaryReport.session.date), null, 'meta'],
+      ['Duration', summaryReport.session.duration_label, null, 'meta'],
+      ['Status', summaryReport.session.status, null, 'meta'],
+      ['Total joined', summaryReport.summary.total_joined, null, 'metric'],
+      ['Total responded', summaryReport.summary.total_responded, null, 'metric'],
+      [
+        'Avg engagement rate',
+        `${summaryReport.summary.avg_engagement_rate_percent}%`,
+        summaryReport.summary.avg_engagement_rate_percent,
+        'metric',
+      ],
+      [
+        'Questions activated',
+        summaryReport.summary.total_questions_activated,
+        null,
+        'metric',
+      ],
+      // Q&A feature disabled — re-enable when bringing Q&A back
+      // ['Q&A asked', summaryReport.qa_summary.asked],
+      // ['Q&A approved', summaryReport.qa_summary.approved],
+      // ['Q&A answered', summaryReport.qa_summary.answered],
     ],
-    ['Questions activated', summaryReport.summary.total_questions_activated],
-    // Q&A feature disabled — re-enable when bringing Q&A back
-    // ['Q&A asked', summaryReport.qa_summary.asked],
-    // ['Q&A approved', summaryReport.qa_summary.approved],
-    // ['Q&A answered', summaryReport.qa_summary.answered],
-  ])
+    3,
+  )
 
   if (summaryReport.quiz_stats?.has_quiz_mode) {
     nextRow = addKeyValueRows(
       summarySheet,
       [
-        ['Top score', summaryReport.quiz_stats.top_score],
-        ['Average score', summaryReport.quiz_stats.avg_score],
+        ['Top score', summaryReport.quiz_stats.top_score, null, 'metric'],
+        ['Average score', summaryReport.quiz_stats.avg_score, null, 'metric'],
       ],
       nextRow + 1,
     )
   }
-
-  nextRow += 2
-  summarySheet.getRow(nextRow).getCell(1).value = 'Participant Summary'
-  summarySheet.getRow(nextRow).getCell(1).font = { bold: true, size: 12 }
-  nextRow += 1
 
   const participantColumns = ['Rank', 'Nickname']
   if (includeEmail) participantColumns.push('Email')
@@ -256,6 +333,11 @@ export async function exportCombinedSessionReportExcel({
   } else {
     participantColumns.push('Questions answered', 'Avg response time')
   }
+
+  nextRow += 2
+  styleSectionTitle(summarySheet, nextRow, 'Participant Summary', participantColumns.length)
+  nextRow += 1
+
   const participantHeader = summarySheet.getRow(nextRow)
   participantColumns.forEach((label, index) => {
     participantHeader.getCell(index + 1).value = label
@@ -298,12 +380,15 @@ export async function exportCombinedSessionReportExcel({
     values.forEach((value, colIndex) => {
       dataRow.getCell(colIndex + 1).value = value
     })
+    if (index === 0) {
+      dataRow.getCell(2).font = { bold: true, color: { argb: 'FF0F3D6B' } }
+    }
+    applyZebraRow(dataRow, values.length, index % 2 === 1)
     nextRow += 1
   })
 
   nextRow += 2
-  summarySheet.getRow(nextRow).getCell(1).value = 'Response timeline'
-  summarySheet.getRow(nextRow).getCell(1).font = { bold: true, size: 12 }
+  styleSectionTitle(summarySheet, nextRow, 'Response timeline', 2)
   nextRow += 1
 
   const timelineHeader = summarySheet.getRow(nextRow)
@@ -312,12 +397,13 @@ export async function exportCombinedSessionReportExcel({
   styleHeaderRow(summarySheet, nextRow, 2)
   nextRow += 1
 
-  for (const bucket of summaryReport.response_timeline || []) {
+  ;(summaryReport.response_timeline || []).forEach((bucket, index) => {
     const row = summarySheet.getRow(nextRow)
     row.getCell(1).value = bucket.bucket_label
     row.getCell(2).value = bucket.count
+    applyZebraRow(row, 2, index % 2 === 1)
     nextRow += 1
-  }
+  })
 
   const questionBreakdowns = [
     ...(summaryReport.survey_question_breakdowns || []),
@@ -334,7 +420,13 @@ export async function exportCombinedSessionReportExcel({
     { width: 10 },
     { width: 10 },
   ]
-  addBreakdownSection(questionSheet, 'Question Summary', questionBreakdowns, 1)
+  styleTitleBanner(
+    questionSheet,
+    1,
+    summaryReport.session.title || 'Question Summary',
+    7,
+  )
+  addBreakdownSection(questionSheet, 'Question Summary', questionBreakdowns, 3)
 
   const rawResponseColumns = buildRawResponseColumns({
     includeEmail,
@@ -352,25 +444,49 @@ export async function exportCombinedSessionReportExcel({
           ? 28
           : 16,
   }))
-  const rawHeader = rawSheet.addRow(rawResponseColumns)
-  styleHeaderRow(rawSheet, rawHeader.number, rawResponseColumns.length)
+  styleTitleBanner(rawSheet, 1, summaryReport.session.title || 'Responses', rawResponseColumns.length)
+  styleSectionTitle(rawSheet, 3, 'Responses', rawResponseColumns.length)
+  const rawHeader = rawSheet.getRow(4)
+  rawResponseColumns.forEach((header, index) => {
+    rawHeader.getCell(index + 1).value = header
+  })
+  styleHeaderRow(rawSheet, 4, rawResponseColumns.length)
 
-  for (const row of rawResponseRows) {
-    rawSheet.addRow(row)
-  }
+  rawResponseRows.forEach((rowValues, index) => {
+    const dataRow = rawSheet.getRow(5 + index)
+    rowValues.forEach((value, colIndex) => {
+      dataRow.getCell(colIndex + 1).value = value
+    })
+    applyZebraRow(dataRow, rowValues.length, index % 2 === 1)
+  })
 
   if (emojiSummaryRows.length) {
-    rawSheet.addRow([])
-    const emojiHeader = rawSheet.addRow(EMOJI_SUMMARY_COLUMNS)
-    styleHeaderRow(rawSheet, emojiHeader.number, EMOJI_SUMMARY_COLUMNS.length)
-    for (const row of emojiSummaryRows) {
-      rawSheet.addRow(row)
-    }
+    const emojiStart = 5 + rawResponseRows.length + 1
+    styleSectionTitle(rawSheet, emojiStart, 'Emoji summary', EMOJI_SUMMARY_COLUMNS.length)
+    const emojiHeader = rawSheet.getRow(emojiStart + 1)
+    EMOJI_SUMMARY_COLUMNS.forEach((header, index) => {
+      emojiHeader.getCell(index + 1).value = header
+    })
+    styleHeaderRow(rawSheet, emojiStart + 1, EMOJI_SUMMARY_COLUMNS.length)
+    emojiSummaryRows.forEach((rowValues, index) => {
+      const dataRow = rawSheet.getRow(emojiStart + 2 + index)
+      rowValues.forEach((value, colIndex) => {
+        dataRow.getCell(colIndex + 1).value = value
+      })
+      applyZebraRow(dataRow, rowValues.length, index % 2 === 1)
+    })
   }
 
-  const sessionId =
-    summaryReport.session.session_id ||
-    participantsReport?.session?.session_id ||
-    'session'
-  await downloadWorkbook(workbook, `session-${sessionId}-report.xlsx`)
+  const rawTitle =
+    summaryReport.session.title ||
+    participantsReport?.session?.title ||
+    ''
+  const safeTitle = String(rawTitle)
+    .trim()
+    .replace(/[<>:"/\\|?*\u0000-\u001f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/[. ]+$/g, '')
+    .slice(0, 80)
+  const filenameBase = safeTitle || 'session-report'
+  await downloadWorkbook(workbook, `${filenameBase}.xlsx`)
 }

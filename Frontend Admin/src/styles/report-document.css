@@ -117,6 +117,10 @@
 
 .report-document .report-print-header h1.report-print-title {
   color: #ffffff;
+  font-size: 24px;
+  letter-spacing: 0.01em;
+  padding-bottom: 8px;
+  border-bottom: 3px solid #f2af00;
 }
 
 .report-document .report-print-subtitle {
@@ -143,11 +147,15 @@
 
 .report-document .report-print-section > h2 {
   margin: 0 0 10px;
+  padding: 8px 10px;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #334155;
+  color: #ffffff;
+  background: #0f3d6b;
+  border-left: 4px solid #f2af00;
+  border-radius: 4px;
   break-after: avoid;
   page-break-after: avoid;
 }
