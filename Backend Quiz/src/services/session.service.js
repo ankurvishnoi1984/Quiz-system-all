@@ -748,7 +748,9 @@ async function updateSession({ sessionId, input, user }) {
     "auto_email_report_on_end",
     "certificate_download_enabled"
   ];
-  const inputKeys = Object.keys(input || {});
+  // Controller may inject timezone for auto-end validation; it is not persisted on update.
+  const liveIgnoredKeys = new Set(["timezone"]);
+  const inputKeys = Object.keys(input || {}).filter((key) => !liveIgnoredKeys.has(key));
 
   if (session.status !== "draft") {
     const disallowed = inputKeys.filter((key) => !liveSettingsOnly.includes(key));

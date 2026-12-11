@@ -3439,7 +3439,10 @@ function ParticipantSessionPage({
         {showOverallLeaderboardTab ? (
           <>
             {showParticipantPodium ? (
-              <ParticipantPodiumPanel leaderboard={leaderboard} />
+              <ParticipantPodiumPanel
+                leaderboard={leaderboard}
+                compact={Boolean(embedMode)}
+              />
             ) : (
               <OverallLeaderboardPanel
                 leaderboard={leaderboard}
@@ -3453,6 +3456,7 @@ function ParticipantSessionPage({
                 }
                 topN={normalizeLeaderboardTopN(session?.leaderboard_top_n)}
                 brandTheme={zoomBrandTheme}
+                compact={Boolean(embedMode)}
               />
             )}
             <CertificateDownloadButton

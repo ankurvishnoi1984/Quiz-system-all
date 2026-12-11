@@ -11,22 +11,51 @@ export function OverallLeaderboardPanel({
   highlightParticipantId = null,
   topN = 10,
   brandTheme = false,
+  compact = false,
 }) {
   const brand = Boolean(brandTheme)
   return (
     <section
-      className={`participant-surface quiz-enter space-y-4 rounded-2xl border p-5 shadow-sm ${
+      className={`participant-surface quiz-enter rounded-2xl border shadow-sm ${
+        compact ? 'space-y-3 p-3' : 'space-y-4 p-5'
+      } ${
         brand
-          ? 'border-[#1365B0]/30 border-l-[5px] border-l-[#F2AF00] bg-white/95 shadow-[#1365B0]/8'
+          ? 'border-[#1365B0]/30 border-l-[5px] border-l-[#F2AF00] bg-[linear-gradient(160deg,#FFFFFF_0%,#E8F3FB_55%,#FFFDF5_100%)] shadow-[#1365B0]/8'
           : 'border-blue-200/70 bg-white shadow-navy-900/5'
       }`}
     >
       <div>
         <div className="flex items-center gap-2">
-          <Trophy className={`size-5 ${brand ? 'text-[#F2AF00]' : 'text-amber-600'}`} aria-hidden />
-          <h2 className={`text-xl font-bold ${brand ? 'text-[#0C4578]' : 'text-navy-900'}`}>{title}</h2>
+          <span
+            className={`grid shrink-0 place-items-center rounded-xl ${
+              compact ? 'size-8' : 'size-9'
+            } ${
+              brand
+                ? 'bg-linear-to-br from-[#F2AF00] to-[#D97706] text-white shadow-sm shadow-[#F2AF00]/35'
+                : 'bg-amber-100 text-amber-700'
+            }`}
+          >
+            <Trophy className={compact ? 'size-4' : 'size-5'} aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <h2
+              className={`font-bold ${compact ? 'text-base' : 'text-xl'} ${
+                brand ? 'text-[#0C4578]' : 'text-navy-900'
+              }`}
+            >
+              {title}
+            </h2>
+            {subtitle ? (
+              <p className={`text-slate-600 ${compact ? 'mt-0.5 text-xs' : 'mt-1 text-sm'}`}>
+                {subtitle}
+              </p>
+            ) : brand ? (
+              <p className={`text-[#1365B0]/80 ${compact ? 'mt-0.5 text-[11px]' : 'mt-1 text-sm'}`}>
+                Live session standings
+              </p>
+            ) : null}
+          </div>
         </div>
-        {subtitle ? <p className="mt-1 text-sm text-slate-600">{subtitle}</p> : null}
       </div>
 
       {isLoading ? (
@@ -39,6 +68,7 @@ export function OverallLeaderboardPanel({
           highlightParticipantId={highlightParticipantId}
           viewerEntry={viewerEntry}
           paletteVariant={brand ? 'highvoltage' : 'default'}
+          compact={compact}
           emptyMessage={
             sessionStatus === 'completed'
               ? 'No scores were recorded for this session.'

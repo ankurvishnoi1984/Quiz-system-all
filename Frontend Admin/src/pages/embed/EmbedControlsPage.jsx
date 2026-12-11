@@ -3,11 +3,14 @@ import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
+  Award,
   ChevronLeft,
   ChevronRight,
+  Crown,
   Image as ImageIcon,
   Layers,
   LogOut,
+  Medal,
   Play,
   Rocket,
   Square,
@@ -57,6 +60,33 @@ import {
 
 const EMBED_HOST_LEADERBOARD_LIMIT = 10
 
+const EMBED_RANK_STYLES = {
+  1: {
+    badge: 'bg-linear-to-br from-[#F2AF00] to-[#D97706] text-white shadow-sm shadow-[#F2AF00]/35',
+    row: 'border-[#F2AF00]/45 bg-[linear-gradient(135deg,#FFFDF5_0%,#FFF6DB_70%,#FFFFFF_100%)]',
+    score: 'bg-[#F2AF00] text-white',
+  },
+  2: {
+    badge: 'bg-linear-to-br from-slate-300 to-slate-500 text-white shadow-sm',
+    row: 'border-slate-300/70 bg-[linear-gradient(135deg,#F8FAFC_0%,#EEF2F7_70%,#FFFFFF_100%)]',
+    score: 'bg-slate-500 text-white',
+  },
+  3: {
+    badge: 'bg-linear-to-br from-orange-300 to-orange-600 text-white shadow-sm',
+    row: 'border-orange-300/70 bg-[linear-gradient(135deg,#FFF7ED_0%,#FFEDD5_70%,#FFFFFF_100%)]',
+    score: 'bg-orange-600 text-white',
+  },
+  default: {
+    badge: 'bg-[#1365B0] text-white shadow-sm shadow-[#1365B0]/25',
+    row: 'border-[#1365B0]/20 bg-white',
+    score: 'bg-[#E8F3FB] text-[#0C4578]',
+  },
+}
+
+function embedRankStyle(rank) {
+  return EMBED_RANK_STYLES[rank] || EMBED_RANK_STYLES.default
+}
+
 function EmbedLeaderboardRows({
   entries,
   emptyLabel = 'No scores yet.',
@@ -65,27 +95,41 @@ function EmbedLeaderboardRows({
 }) {
   const rows = normalizeLeaderboardEntries(entries).slice(0, limit)
   if (!rows.length) {
-    return <p className="px-1 py-3 text-center text-xs text-slate-500">{emptyLabel}</p>
+    return (
+      <div className="rounded-lg border border-dashed border-[#1365B0]/25 bg-[#E8F3FB]/40 px-2 py-4 text-center">
+        <Trophy className="mx-auto size-5 text-[#F2AF00]" aria-hidden />
+        <p className="mt-1.5 text-xs font-semibold text-[#0C4578]">{emptyLabel}</p>
+        <p className="mt-0.5 text-[10px] text-slate-500">Scores appear as participants answer.</p>
+      </div>
+    )
   }
   return (
     <ul className="space-y-1.5">
-      {rows.map((row, index) => (
-        <li
-          key={String(row.participant_id ?? `${row.name}-${index}`)}
-          className="flex items-center gap-2 rounded-lg border border-amber-100 bg-white px-2.5 py-2"
-        >
-          <span className="grid size-7 shrink-0 place-items-center rounded-md bg-amber-200/90 text-xs font-bold text-amber-950">
-            {startRank + index}
-          </span>
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-navy-900">
-            {row.name}
-          </span>
-          <span className="shrink-0 text-sm font-bold tabular-nums text-amber-900">
-            {row.score}
-            <span className="ml-0.5 text-[11px] font-semibold text-amber-700/80">pts</span>
-          </span>
-        </li>
-      ))}
+      {rows.map((row, index) => {
+        const rank = startRank + index
+        const style = embedRankStyle(rank)
+        return (
+          <li
+            key={String(row.participant_id ?? `${row.name}-${index}`)}
+            className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 shadow-sm ${style.row}`}
+          >
+            <span
+              className={`grid size-7 shrink-0 place-items-center rounded-lg text-[11px] font-extrabold ${style.badge}`}
+            >
+              {rank === 1 ? <Crown className="size-3.5" aria-hidden /> : rank}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold text-navy-900">
+              {row.name}
+            </span>
+            <span
+              className={`inline-flex shrink-0 items-baseline gap-0.5 rounded-full px-2 py-0.5 text-sm font-bold tabular-nums ${style.score}`}
+            >
+              {row.score}
+              <span className="text-[10px] font-semibold opacity-80">pts</span>
+            </span>
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -95,34 +139,69 @@ function EmbedPodiumRows({ entries }) {
   const top3 = normalizeLeaderboardEntries(entries).slice(0, 3)
   if (!top3.length) {
     return (
-      <p className="px-1 py-3 text-center text-xs text-slate-500">
-        No scores yet for the podium.
-      </p>
+      <div className="rounded-lg border border-dashed border-[#F2AF00]/40 bg-[#FFF6DB]/50 px-2 py-4 text-center">
+        <Medal className="mx-auto size-5 text-[#F2AF00]" aria-hidden />
+        <p className="mt-1.5 text-xs font-semibold text-[#8A6200]">No scores yet for the podium.</p>
+        <p className="mt-0.5 text-[10px] text-slate-500">Top 3 appear once participants score.</p>
+      </div>
     )
   }
   const byRank = [top3[1] || null, top3[0] || null, top3[2] || null]
   const styles = [
-    { place: '2nd', bar: 'h-14', bg: 'bg-slate-200', text: 'text-slate-800' },
-    { place: '1st', bar: 'h-20', bg: 'bg-amber-300', text: 'text-amber-950' },
-    { place: '3rd', bar: 'h-12', bg: 'bg-orange-200', text: 'text-orange-950' },
+    {
+      place: '2nd',
+      bar: 'h-16',
+      bg: 'bg-linear-to-b from-slate-200 to-slate-400',
+      text: 'text-white',
+      ring: 'ring-slate-300',
+      rank: 2,
+    },
+    {
+      place: '1st',
+      bar: 'h-24',
+      bg: 'bg-linear-to-b from-[#F2AF00] to-[#D97706]',
+      text: 'text-white',
+      ring: 'ring-[#F2AF00]/60',
+      rank: 1,
+    },
+    {
+      place: '3rd',
+      bar: 'h-14',
+      bg: 'bg-linear-to-b from-orange-300 to-orange-600',
+      text: 'text-white',
+      ring: 'ring-orange-300',
+      rank: 3,
+    },
   ]
   return (
-    <div className="flex items-end justify-center gap-2 px-1 pb-1 pt-2">
+    <div className="flex items-end justify-center gap-2 px-1 pb-1 pt-3">
       {byRank.map((row, index) => {
         const style = styles[index]
         if (!row) {
-          return <div key={`empty-${style.place}`} className="w-20" />
+          return <div key={`empty-${style.place}`} className="w-[4.5rem]" />
         }
         return (
-          <div key={String(row.participant_id ?? style.place)} className="flex w-20 flex-col items-center">
-            <p className="mb-1 line-clamp-2 min-h-8 text-center text-[10px] font-semibold text-navy-900">
+          <div
+            key={String(row.participant_id ?? style.place)}
+            className="flex w-[4.5rem] flex-col items-center"
+          >
+            {style.rank === 1 ? (
+              <Crown className="mb-0.5 size-4 text-[#F2AF00]" aria-hidden />
+            ) : (
+              <span className="mb-0.5 h-4" aria-hidden />
+            )}
+            <p className="mb-1 line-clamp-2 min-h-8 text-center text-[10px] font-bold leading-tight text-navy-900">
               {row.name}
             </p>
-            <p className="mb-1 text-[10px] font-bold tabular-nums text-slate-600">{row.score} pts</p>
+            <p className="mb-1.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums text-[#0C4578] ring-1 ring-[#1365B0]/20">
+              {row.score} pts
+            </p>
             <div
-              className={`flex w-full items-end justify-center rounded-t-lg ${style.bar} ${style.bg}`}
+              className={`flex w-full items-end justify-center rounded-t-xl shadow-md ring-2 ${style.bar} ${style.bg} ${style.ring}`}
             >
-              <span className={`pb-1.5 text-xs font-extrabold ${style.text}`}>{style.place}</span>
+              <span className={`pb-2 text-xs font-extrabold tracking-wide ${style.text}`}>
+                {style.place}
+              </span>
             </div>
           </div>
         )
@@ -498,18 +577,21 @@ export function EmbedControls({ sessionId, bare = false, brandTheme = false }) {
     const clearLb = Boolean(current?.leaderboard_enabled)
     const clearCurrent = Boolean(current?.current_rankings_enabled)
     const clearSurvey = Boolean(current?.survey_results_enabled)
-    if (!clearLb && !clearCurrent && !clearSurvey) return null
+    const clearCertificate = Boolean(current?.certificate_download_enabled)
+    if (!clearLb && !clearCurrent && !clearSurvey && !clearCertificate) return null
 
     const updated = await updateSessionApi(accessToken, sessionId, {
       ...(clearLb ? { leaderboard_enabled: false } : {}),
       ...(clearCurrent ? { current_rankings_enabled: false } : {}),
       ...(clearSurvey ? { survey_results_enabled: false } : {}),
+      ...(clearCertificate ? { certificate_download_enabled: false } : {}),
     })
     if (updated) {
       const patch = {
         leaderboard_enabled: updated.leaderboard_enabled,
         current_rankings_enabled: updated.current_rankings_enabled,
         survey_results_enabled: updated.survey_results_enabled,
+        certificate_download_enabled: Boolean(updated.certificate_download_enabled),
       }
       queryClient.setQueryData(['live-session', sessionId], (old) =>
         old ? { ...old, ...updated, ...patch } : updated,
@@ -554,6 +636,7 @@ export function EmbedControls({ sessionId, bare = false, brandTheme = false }) {
         ...(enabled
           ? {
               current_rankings_enabled: false,
+              certificate_download_enabled: false,
               leaderboard_top_n: EMBED_HOST_LEADERBOARD_LIMIT,
             }
           : {}),
@@ -564,6 +647,7 @@ export function EmbedControls({ sessionId, bare = false, brandTheme = false }) {
         const patch = {
           leaderboard_enabled: updated.leaderboard_enabled,
           current_rankings_enabled: updated.current_rankings_enabled,
+          certificate_download_enabled: Boolean(updated.certificate_download_enabled),
           ...(advancedSlotActivation &&
           (updated.leaderboard_enabled || updated.current_rankings_enabled)
             ? { advanced_active_slot: null }
@@ -583,6 +667,50 @@ export function EmbedControls({ sessionId, bare = false, brandTheme = false }) {
       })
     },
     onError: (err) => setError(err?.message || 'Could not update overall rankings'),
+  })
+
+  const sessionCertificateMutation = useMutation({
+    mutationFn: async (enabled) => {
+      if (enabled) {
+        if (advancedSlotActivation) {
+          await deactivateAdvancedAssignmentSlotApi(accessToken, sessionId)
+        } else {
+          await deactivateAllLiveQuestions()
+        }
+      }
+      return updateSessionApi(accessToken, sessionId, {
+        certificate_download_enabled: enabled,
+        ...(enabled
+          ? {
+              leaderboard_enabled: false,
+              current_rankings_enabled: false,
+              survey_results_enabled: false,
+            }
+          : {}),
+      })
+    },
+    onSuccess: (updated) => {
+      if (updated) {
+        const patch = {
+          certificate_download_enabled: Boolean(updated.certificate_download_enabled),
+          leaderboard_enabled: updated.leaderboard_enabled,
+          current_rankings_enabled: updated.current_rankings_enabled,
+          survey_results_enabled: updated.survey_results_enabled,
+          ...(advancedSlotActivation && updated.certificate_download_enabled
+            ? { advanced_active_slot: null }
+            : {}),
+        }
+        queryClient.setQueryData(['live-session', sessionId], (old) =>
+          old ? { ...old, ...updated, ...patch } : updated,
+        )
+        queryClient.setQueryData(['live-session', sessionId, 'host'], (old) =>
+          old ? { ...old, ...updated, ...patch } : updated,
+        )
+      }
+      queryClient.invalidateQueries({ queryKey: ['live-session', sessionId] })
+      queryClient.invalidateQueries({ queryKey: ['live-questions', sessionId] })
+    },
+    onError: (err) => setError(err?.message || 'Could not update certificate download'),
   })
 
   const rawSlideIndex = Number(slideQuery.data?.slide_index)
@@ -608,26 +736,27 @@ export function EmbedControls({ sessionId, bare = false, brandTheme = false }) {
         ? 4000
         : false,
   })
-  // Progress ignores Lobby — Zoom hosts skip it, so Question 1 should read 1/7 not 2/8.
-  const contentSlides = useMemo(
-    () => slides.filter((slide) => slide.type !== 'participants'),
+  // Question progress uses question count only — Rankings/Podium are separate ending slides.
+  const questionSlides = useMemo(
+    () => slides.filter((slide) => slide.type === 'question'),
     [slides],
   )
-  const contentSlideTotal = Math.max(1, contentSlides.length)
-  const contentSlidePosition = useMemo(() => {
-    if (!currentSlide || currentSlide.type === 'participants') return 0
-    const idx = contentSlides.findIndex(
-      (slide) =>
-        slide.type === currentSlide.type &&
-        (slide.type !== 'question' ||
-          Number(slide.questionNumber) === Number(currentSlide.questionNumber)),
-    )
-    return idx >= 0 ? idx + 1 : Math.max(1, slideIndex)
-  }, [contentSlides, currentSlide, slideIndex])
+  const questionTotal = Math.max(1, questionSlides.length)
+  const questionPosition = useMemo(() => {
+    if (currentSlide?.type !== 'question') return 0
+    const n = Number(currentSlide.questionNumber)
+    return Number.isFinite(n) && n > 0 ? n : 0
+  }, [currentSlide])
   const slideProgressLabel =
     currentSlide?.type === 'participants'
       ? 'Lobby'
-      : `${currentSlide?.label || `Slide ${contentSlidePosition}`} (${contentSlidePosition}/${contentSlideTotal})`
+      : currentSlide?.type === 'question'
+        ? `Q${questionPosition || 1} of ${questionTotal}`
+        : currentSlide?.type === 'leaderboard'
+          ? 'Rankings'
+          : currentSlide?.type === 'podium'
+            ? 'Podium'
+            : currentSlide?.label || 'Slide'
   const isLive = session?.status === 'live'
   const joinedCount = Math.max(
     participants.length,
@@ -785,17 +914,44 @@ export function EmbedControls({ sessionId, bare = false, brandTheme = false }) {
     goToSlide(firstContentIndex)
   }, [isLive, currentSlide?.type, slides, slideMutation.isPending, goToSlide])
 
-  // Opening Rankings / Podium (including refresh while already on the slide) broadcasts scores.
+  const certificateDownloadEnabled = Boolean(session?.certificate_download_enabled)
+  const showCertificateControl =
+    Boolean(session?.certificate_enabled) &&
+    Boolean(session?.certificate_template_url) &&
+    (isLive || session?.status === 'paused' || session?.status === 'completed')
+  const leaderboardMutationPending = sessionLeaderboardMutation.isPending
+  const certificateMutationPending = sessionCertificateMutation.isPending
+  const wasOnRankingsOrPodiumRef = useRef(false)
+
+  // Opening Rankings / Podium broadcasts scores; leaving those slides hides them.
+  // Skip while certificates are on so the two ending screens do not fight.
+  // Only disable on an actual leave (not whenever rankings are on from the host modal).
   useEffect(() => {
-    if (!isLive || !onRankingsOrPodiumSlide || !canToggleOverallLeaderboard) return
-    if (overallRankingsEnabled || sessionLeaderboardMutation.isPending) return
-    sessionLeaderboardMutation.mutate({ enabled: true })
+    const wasOn = wasOnRankingsOrPodiumRef.current
+    wasOnRankingsOrPodiumRef.current = onRankingsOrPodiumSlide
+
+    if (!isLive || !canToggleOverallLeaderboard) return
+    if (leaderboardMutationPending || certificateMutationPending) return
+    if (certificateDownloadEnabled) return
+
+    if (onRankingsOrPodiumSlide) {
+      if (!overallRankingsEnabled) {
+        sessionLeaderboardMutation.mutate({ enabled: true })
+      }
+      return
+    }
+
+    if (wasOn && overallRankingsEnabled) {
+      sessionLeaderboardMutation.mutate({ enabled: false })
+    }
   }, [
     isLive,
     onRankingsOrPodiumSlide,
     canToggleOverallLeaderboard,
     overallRankingsEnabled,
-    sessionLeaderboardMutation,
+    certificateDownloadEnabled,
+    leaderboardMutationPending,
+    certificateMutationPending,
   ])
 
   useEffect(() => {
@@ -1068,6 +1224,30 @@ export function EmbedControls({ sessionId, bare = false, brandTheme = false }) {
                 onClick={openOverallRankings}
               />
             ) : null}
+            {showCertificateControl ? (
+              <HostQuestionActionButton
+                disabled={sessionCertificateMutation.isPending}
+                icon={Award}
+                label={
+                  sessionCertificateMutation.isPending
+                    ? 'Updating…'
+                    : certificateDownloadEnabled
+                      ? 'Certificates on'
+                      : 'Certificates'
+                }
+                title={
+                  certificateDownloadEnabled
+                    ? 'Hide certificate download and return participants to the session'
+                    : 'Show certificate download to participants and close the live question / rankings'
+                }
+                active={certificateDownloadEnabled}
+                tone="amber"
+                size="compact"
+                onClick={() =>
+                  sessionCertificateMutation.mutate(!certificateDownloadEnabled)
+                }
+              />
+            ) : null}
             <HostQuestionControls
               question={activeQuestion}
               canEditLive={canEditLive}
@@ -1086,14 +1266,22 @@ export function EmbedControls({ sessionId, bare = false, brandTheme = false }) {
             />
           </div>
 
-          <p className="mb-2 text-xs font-semibold leading-snug text-navy-900">
-            <span className="mr-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <div className="mb-2 flex items-start gap-2">
+            <span
+              className={`mt-0.5 inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                brandTheme
+                  ? 'bg-[#E8F3FB] text-[#0C4578]'
+                  : 'bg-slate-100 text-slate-600'
+              }`}
+            >
               {currentSlide?.type === 'question'
                 ? `Q${currentSlide.questionNumber || ''}`
                 : 'Q'}
             </span>
-            <span className="line-clamp-2">{activeQuestion.text}</span>
-          </p>
+            <p className="min-w-0 flex-1 line-clamp-2 text-xs font-semibold leading-snug text-navy-900">
+              {activeQuestion.text}
+            </p>
+          </div>
 
           <EmbedQuestionMediaToggle media={activeQuestion.media} />
 
@@ -1212,17 +1400,37 @@ export function EmbedControls({ sessionId, bare = false, brandTheme = false }) {
           </div>
           <div className="mb-1.5 flex items-center gap-1.5">
             {onRankingsOrPodiumSlide ? (
-              <Trophy className="size-3.5 shrink-0 text-amber-600" aria-hidden />
+              <Trophy className="size-3.5 shrink-0 text-[#F2AF00]" aria-hidden />
             ) : null}
-            <p className="text-sm font-semibold text-navy-900">{currentSlide.label}</p>
+            <p className="min-w-0 flex-1 text-sm font-semibold text-navy-900">
+              {currentSlide.label}
+            </p>
+            {showCertificateControl ? (
+              <HostQuestionActionButton
+                disabled={sessionCertificateMutation.isPending}
+                icon={Award}
+                label={certificateDownloadEnabled ? 'Certs on' : 'Certs'}
+                title={
+                  certificateDownloadEnabled
+                    ? 'Hide certificate download and return participants to the session'
+                    : 'Show certificate download to participants'
+                }
+                active={certificateDownloadEnabled}
+                tone="amber"
+                size="compact"
+                onClick={() =>
+                  sessionCertificateMutation.mutate(!certificateDownloadEnabled)
+                }
+              />
+            ) : null}
           </div>
           {currentSlide.type === 'leaderboard' ? (
             <div className="mt-1 space-y-2">
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] font-medium text-[#0C4578]/80">
                 Overall rankings · Top {EMBED_HOST_LEADERBOARD_LIMIT}
                 {overallRankingsEnabled ? ' · shown to participants' : ''}
               </p>
-              <div className="max-h-64 overflow-y-auto rounded-lg border border-amber-200/80 bg-amber-50/50 p-2">
+              <div className="max-h-64 overflow-y-auto rounded-xl border border-[#F2AF00]/35 bg-[linear-gradient(160deg,#FFFDF5_0%,#E8F3FB_55%,#FFFFFF_100%)] p-2 shadow-sm">
                 {hostLeaderboardQuery.isLoading &&
                 !normalizeLeaderboardEntries(hostLeaderboardQuery.data || []).length ? (
                   <p className="px-1 py-3 text-center text-xs text-slate-500">Loading rankings…</p>
@@ -1233,11 +1441,11 @@ export function EmbedControls({ sessionId, bare = false, brandTheme = false }) {
             </div>
           ) : currentSlide.type === 'podium' ? (
             <div className="mt-1 space-y-2">
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] font-medium text-[#0C4578]/80">
                 Top 3 podium
                 {overallRankingsEnabled ? ' · shown to participants' : ''}
               </p>
-              <div className="rounded-lg border border-amber-200/80 bg-amber-50/40 px-1 py-2">
+              <div className="rounded-xl border border-[#F2AF00]/40 bg-[linear-gradient(160deg,#FFF6DB_0%,#E8F3FB_50%,#FFFFFF_100%)] px-1 py-2 shadow-sm">
                 {hostLeaderboardQuery.isLoading &&
                 !normalizeLeaderboardEntries(hostLeaderboardQuery.data || []).length ? (
                   <p className="px-1 py-3 text-center text-xs text-slate-500">Loading podium…</p>
