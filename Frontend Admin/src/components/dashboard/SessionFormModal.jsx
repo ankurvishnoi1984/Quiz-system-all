@@ -1653,8 +1653,8 @@ function SessionFormModal({
               <div className="md:col-span-2 space-y-3 rounded-xl border border-amber-200/80 bg-amber-50/40 p-3">
                 <p className="text-sm font-semibold text-slate-800">Anti-cheat</p>
                 <p className="text-xs text-slate-500">
-                  Single-device join and end-of-session host email reports are always on for new
-                  sessions.
+                  Single-device join and end-of-session host email reports for new sessions follow
+                  server defaults (env). Existing sessions keep their saved settings.
                 </p>
                 <label className="flex items-center justify-between gap-3 rounded-xl border border-blue-200/70 bg-white px-3 py-3">
                   <div>

@@ -91,7 +91,16 @@ const env = {
   metrics: {
     // Slow requests write a warn line to JSONL only (not Mongo).
     slowRequestMs: Number(process.env.SLOW_REQUEST_MS || 1500)
-  }
+  },
+  // Defaults for newly created / duplicated sessions (unset = on).
+  sessionDefaultSingleDeviceJoin: envFlagTrue(
+    process.env.SESSION_DEFAULT_SINGLE_DEVICE_JOIN,
+    true
+  ),
+  sessionDefaultAutoEmailReportOnEnd: envFlagTrue(
+    process.env.SESSION_DEFAULT_AUTO_EMAIL_REPORT_ON_END,
+    true
+  )
 };
 
 module.exports = env;

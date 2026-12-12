@@ -1,4 +1,5 @@
 const { sequelize } = require("../config/database");
+const env = require("../config/env");
 const {
   normalizePresentModeSettings
 } = require("../utils/presentModeSettings");
@@ -281,8 +282,14 @@ async function createSession({ deptId, input, user }) {
        Boolean(input.tab_switch_detection_enabled),
        input.tab_switch_block_after
      ),
-     single_device_join_enabled: input.single_device_join_enabled !== false,
-     auto_email_report_on_end: input.auto_email_report_on_end !== false,
+     single_device_join_enabled:
+       input.single_device_join_enabled !== undefined
+         ? Boolean(input.single_device_join_enabled)
+         : env.sessionDefaultSingleDeviceJoin,
+     auto_email_report_on_end:
+       input.auto_email_report_on_end !== undefined
+         ? Boolean(input.auto_email_report_on_end)
+         : env.sessionDefaultAutoEmailReportOnEnd,
      report_email_sent_at: null,
      leaderboard_enabled: input.leaderboard_enabled ?? false,
      current_rankings_enabled: false,
@@ -513,8 +520,8 @@ async function duplicateSession({ sourceSessionId, user, input = {} }) {
           Boolean(source.tab_switch_detection_enabled),
           source.tab_switch_block_after
         ),
-        single_device_join_enabled: true,
-        auto_email_report_on_end: true,
+        single_device_join_enabled: env.sessionDefaultSingleDeviceJoin,
+        auto_email_report_on_end: env.sessionDefaultAutoEmailReportOnEnd,
         report_email_sent_at: null,
         leaderboard_enabled: source.leaderboard_enabled ?? false,
         current_rankings_enabled: false,

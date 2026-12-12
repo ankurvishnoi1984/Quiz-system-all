@@ -614,8 +614,6 @@ function DashboardPage() {
           ? values.certificateNameLayout || null
           : null,
         certificate_download_enabled: false,
-        single_device_join_enabled: true,
-        auto_email_report_on_end: true,
         auto_end_enabled: Boolean(values.autoEndEnabled),
         auto_end_date: values.autoEndEnabled ? values.autoEndDate || null : null,
         auto_end_time: values.autoEndEnabled ? values.autoEndTime || null : null,
@@ -777,8 +775,6 @@ function DashboardPage() {
       tab_switch_block_after: values.tabSwitchDetectionEnabled
         ? Number(values.tabSwitchBlockAfter) || 3
         : null,
-      single_device_join_enabled: true,
-      auto_email_report_on_end: true,
     }
 
     if (!editSessionLiveSettingsOnly) {
