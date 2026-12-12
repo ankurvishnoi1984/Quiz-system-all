@@ -1722,20 +1722,56 @@ async function getSessionQr({ sessionId, user, baseUrl }) {
   };
 }
 
+/** Coalesce answer-wave activity writes: at most one UPDATE per session / window. */
+const SESSION_ACTIVITY_DEBOUNCE_MS = Number(
+  process.env.SESSION_ACTIVITY_DEBOUNCE_MS || 3000
+);
+const sessionActivityTouchState = new Map();
+
 async function touchSessionActivity(sessionId) {
   const id = Number(sessionId);
   if (!Number.isFinite(id) || id <= 0) return null;
 
   const now = new Date();
-  await Session.update(
-    { last_activity_at: now },
-    {
-      where: {
-        session_id: id,
-        status: ["live", "paused"]
+  let state = sessionActivityTouchState.get(id);
+  if (!state) {
+    state = { timer: null, lastWrittenAt: 0, pendingAt: null };
+    sessionActivityTouchState.set(id, state);
+  }
+  state.pendingAt = now;
+
+  const flush = async () => {
+    const at = state.pendingAt;
+    if (!at) return;
+    state.pendingAt = null;
+    state.lastWrittenAt = Date.now();
+    await Session.update(
+      { last_activity_at: at },
+      {
+        where: {
+          session_id: id,
+          status: ["live", "paused"]
+        }
       }
-    }
-  );
+    );
+  };
+
+  const elapsed = Date.now() - state.lastWrittenAt;
+  if (elapsed >= SESSION_ACTIVITY_DEBOUNCE_MS && !state.timer) {
+    await flush();
+    return now;
+  }
+
+  if (!state.timer) {
+    const wait = Math.max(0, SESSION_ACTIVITY_DEBOUNCE_MS - elapsed);
+    state.timer = setTimeout(() => {
+      state.timer = null;
+      flush().catch((err) => {
+        console.warn("[session-activity] touch flush failed:", err.message);
+      });
+    }, wait);
+  }
+
   return now;
 }
 

@@ -1,5 +1,7 @@
 const { randomUUID } = require("crypto");
+const { Op } = require("sequelize");
 const { WebSocketServer } = require("ws");
+const { sequelize } = require("../config/database");
 const { verifyAccessToken } = require("../utils/jwt");
 const { isIntegrationsEnabled } = require("../config/integrations");
 const { resolveEmbedToken } = require("./session-embed-token.service");
@@ -21,6 +23,11 @@ const ADMIN_CLOSE_REASON = "Closed by administrator";
 const SESSION_TERMINATED_CODE = 4008;
 const IP_BLOCKED_CODE = 4009;
 const IP_BLOCKED_REASON = "IP address blocked";
+/** Keep idle sockets alive through reverse proxies (~60s idle timeout). */
+const WS_HEARTBEAT_MS = Math.max(
+  5000,
+  Number(process.env.WS_HEARTBEAT_MS || 25000) || 25000
+);
 
 const TERMINAL_SESSION_STATUSES = new Set(["completed", "archived"]);
 const SESSION_STATUS_CACHE_TTL_MS = 5000;
@@ -147,7 +154,36 @@ function maskToken(token) {
 function setupWebSocketServer(server) {
   const wss = new WebSocketServer({ server, path: "/ws" });
 
+  const heartbeatTimer = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (ws.isAlive === false) {
+        try {
+          ws.terminate();
+        } catch {
+          // ignore
+        }
+        continue;
+      }
+      ws.isAlive = false;
+      try {
+        ws.ping();
+      } catch {
+        // ignore
+      }
+    }
+  }, WS_HEARTBEAT_MS);
+  if (typeof heartbeatTimer.unref === "function") heartbeatTimer.unref();
+
+  wss.on("close", () => {
+    clearInterval(heartbeatTimer);
+  });
+
   wss.on("connection", (ws, req) => {
+    ws.isAlive = true;
+    ws.on("pong", () => {
+      ws.isAlive = true;
+    });
+
     const remote = extractRequestIp(req) || normalizeIp(req.socket?.remoteAddress) || "unknown";
     let sessionCode = null;
     let role = null;
@@ -543,50 +579,146 @@ function broadcastToSession(sessionCode, data, excludeWs = null) {
   });
 }
 
-async function broadcastResponse({ sessionCode, sessionId, response }) {
-  const results = await getLiveResults(sessionId, response.question_id);
-  broadcastToSession(sessionCode, {
-    type: "response_received",
-    response: {
-      question_id: response.question_id,
-      participant_id: response.participant_id,
-      option_id: response.option_id,
-      text_response: response.text_response
-    },
-    results
-  });
+/** Coalesce answer fan-out: at most ~1 live-results broadcast per question / debounce window. */
+const RESPONSE_BROADCAST_DEBOUNCE_MS = Number(
+  process.env.RESPONSE_BROADCAST_DEBOUNCE_MS || 1500
+);
+const responseBroadcastState = new Map();
+
+function broadcastResponse({ sessionCode, sessionId, response }) {
+  if (!sessionCode || sessionId == null || !response?.question_id) {
+    return Promise.resolve();
+  }
+
+  const questionId = Number(response.question_id);
+  const key = `${normalizeSessionCodeKey(sessionCode)}:${Number(sessionId)}:${questionId}`;
+  let state = responseBroadcastState.get(key);
+  if (!state) {
+    state = { timer: null, pending: false, lastSentAt: 0, inFlight: false, latestResponse: null };
+    responseBroadcastState.set(key, state);
+  }
+  state.pending = true;
+  state.latestResponse = {
+    question_id: response.question_id,
+    participant_id: response.participant_id,
+    option_id: response.option_id,
+    text_response: response.text_response
+  };
+
+  const flush = async () => {
+    if (!state.pending || state.inFlight) return;
+    state.pending = false;
+    state.inFlight = true;
+    const latest = state.latestResponse;
+    try {
+      const results = await getLiveResults(sessionId, questionId);
+      state.lastSentAt = Date.now();
+      broadcastToSession(sessionCode, {
+        type: "response_received",
+        response: latest,
+        results
+      });
+    } catch (err) {
+      wsLog("warn", "response_broadcast_failed", {
+        session: sessionCode,
+        session_id: sessionId,
+        question_id: questionId,
+        error: err.message
+      });
+      logCaughtError(err, {
+        source: "websocket",
+        level: "warn",
+        code: "response_broadcast_failed",
+        message: `response_broadcast_failed: ${err.message}`,
+        extra: { session: sessionCode, session_id: sessionId, question_id: questionId }
+      });
+    } finally {
+      state.inFlight = false;
+      if (state.pending) schedule();
+    }
+  };
+
+  const schedule = () => {
+    if (state.timer || state.inFlight) return;
+    const wait = Math.max(0, RESPONSE_BROADCAST_DEBOUNCE_MS - (Date.now() - state.lastSentAt));
+    state.timer = setTimeout(() => {
+      state.timer = null;
+      flush().catch((err) => {
+        logCaughtError(err, {
+          source: "websocket",
+          level: "warn",
+          code: "response_broadcast_flush",
+          message: `response_broadcast flush failed: ${err.message}`,
+          extra: { session: sessionCode, session_id: sessionId, question_id: questionId }
+        });
+      });
+    }, wait);
+  };
+
+  schedule();
+  return Promise.resolve();
 }
 
 async function getLiveResults(sessionId, questionId) {
-  const { Question, QuestionOption, Response: ResponseModel } = require("../models");
+  const { Question, Response: ResponseModel } = require("../models");
 
   const question = await Question.findByPk(questionId, {
-    include: [{ model: QuestionOption }]
+    attributes: ["question_id", "question_type"]
   });
   if (!question) return null;
 
-  const responses = await ResponseModel.findAll({
-    where: { session_id: sessionId, question_id: questionId }
-  });
+  const where = {
+    session_id: Number(sessionId),
+    question_id: Number(questionId)
+  };
 
-  const total = responses.length;
+  const [total, optionRows, textRows, ratingRow] = await Promise.all([
+    ResponseModel.count({ where }),
+    ResponseModel.findAll({
+      attributes: [
+        "option_id",
+        [sequelize.fn("COUNT", sequelize.col("response_id")), "count"]
+      ],
+      where: {
+        ...where,
+        option_id: { [Op.ne]: null }
+      },
+      group: ["option_id"],
+      raw: true
+    }),
+    ResponseModel.findAll({
+      attributes: ["text_response"],
+      where: {
+        ...where,
+        text_response: { [Op.and]: [{ [Op.ne]: null }, { [Op.ne]: "" }] }
+      },
+      order: [["response_id", "DESC"]],
+      limit: 50,
+      raw: true
+    }),
+    question.question_type === "rating"
+      ? ResponseModel.findOne({
+          attributes: [[sequelize.fn("AVG", sequelize.col("rating_value")), "average"]],
+          where,
+          raw: true
+        })
+      : Promise.resolve(null)
+  ]);
+
   const byOption = {};
-  const textResponses = [];
+  for (const row of optionRows || []) {
+    if (row.option_id == null) continue;
+    byOption[String(row.option_id)] = Number(row.count) || 0;
+  }
 
-  responses.forEach((row) => {
-    if (row.option_id) {
-      const key = String(row.option_id);
-      byOption[key] = (byOption[key] || 0) + 1;
-    }
-    if (row.text_response) {
-      textResponses.push(row.text_response);
-    }
-  });
+  const textResponses = (textRows || [])
+    .map((row) => row.text_response)
+    .filter(Boolean)
+    .reverse();
 
   let average = null;
-  if (question.question_type === "rating") {
-    const sum = responses.reduce((acc, r) => acc + (r.rating_value || 0), 0);
-    average = total > 0 ? Number((sum / total).toFixed(2)) : null;
+  if (question.question_type === "rating" && ratingRow?.average != null) {
+    average = Number(Number(ratingRow.average).toFixed(2));
   }
 
   return {
@@ -594,7 +726,7 @@ async function getLiveResults(sessionId, questionId) {
     question_type: question.question_type,
     total_responses: total,
     by_option: byOption,
-    text_responses: textResponses.slice(-50),
+    text_responses: textResponses,
     average_rating: average
   };
 }
@@ -1250,15 +1382,33 @@ function notifyParticipantPresence(sessionCode, extra = {}) {
     extra.live_participants_count != null
       ? Number(extra.live_participants_count)
       : liveIds.length;
-  const payload = {
+  const safeCount = Number.isFinite(liveCount) ? liveCount : liveIds.length;
+  const basePayload = {
     type: "participant_presence",
-    live_participants_count: Number.isFinite(liveCount) ? liveCount : liveIds.length,
-    live_participant_ids: liveIds
+    live_participants_count: safeCount
   };
   if (extra.participants_count != null) {
-    payload.participants_count = Number(extra.participants_count);
+    basePayload.participants_count = Number(extra.participants_count);
   }
-  broadcastToSession(sessionCode, payload);
+  // Participants only need the count; host/viewer panels need the id list.
+  const participantPayload = JSON.stringify(basePayload);
+  const hostPayload = JSON.stringify({
+    ...basePayload,
+    live_participant_ids: liveIds
+  });
+
+  const code = normalizeSessionCodeKey(sessionCode);
+  if (!code) return;
+  activeConnections.forEach((connSet, key) => {
+    if (!key.startsWith(`${code}:`)) return;
+    const role = key.slice(code.length + 1);
+    const payload = role === "participant" ? participantPayload : hostPayload;
+    connSet.forEach((ws) => {
+      if (ws.readyState === 1) {
+        ws.send(payload);
+      }
+    });
+  });
 }
 
 function scheduleParticipantPresenceNotify(sessionCode) {
