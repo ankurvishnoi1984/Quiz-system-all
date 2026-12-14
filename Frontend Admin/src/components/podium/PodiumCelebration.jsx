@@ -28,215 +28,250 @@ const FIREWORK_BURSTS = [
 
 const FIREWORK_SPARKS = Array.from({ length: 12 }, (_, i) => i)
 
-function PodiumMascot() {
+const RANK_THEME = {
+  1: {
+    skin: '#fcd34d',
+    skinDeep: '#f59e0b',
+    skinShine: '#fef9c3',
+    shirt: '#7c3aed',
+    shirtMid: '#8b5cf6',
+    shirtDark: '#5b21b6',
+    pants: '#4c1d95',
+    shoes: '#1e1b4b',
+    medal: '#fbbf24',
+    medalRim: '#d97706',
+    accent: '#f472b6',
+    accent2: '#38bdf8',
+    glow: 'rgba(251, 191, 36, 0.35)',
+  },
+  2: {
+    skin: '#fde68a',
+    skinDeep: '#f59e0b',
+    skinShine: '#fffbeb',
+    shirt: '#0284c7',
+    shirtMid: '#38bdf8',
+    shirtDark: '#0369a1',
+    pants: '#0c4a6e',
+    shoes: '#082f49',
+    medal: '#e2e8f0',
+    medalRim: '#94a3b8',
+    accent: '#67e8f9',
+    accent2: '#a5b4fc',
+    glow: 'rgba(56, 189, 248, 0.3)',
+  },
+  3: {
+    skin: '#fdba74',
+    skinDeep: '#ea580c',
+    skinShine: '#ffedd5',
+    shirt: '#c2410c',
+    shirtMid: '#f97316',
+    shirtDark: '#9a3412',
+    pants: '#7c2d12',
+    shoes: '#431407',
+    medal: '#fb923c',
+    medalRim: '#c2410c',
+    accent: '#fde047',
+    accent2: '#fdba74',
+    glow: 'rgba(249, 115, 22, 0.28)',
+  },
+}
+
+function PodiumMascot({ rank = 1, occupied = true }) {
+  const theme = RANK_THEME[rank] || RANK_THEME[1]
+  const gid = `podium-mascot-${rank}`
+  const armBoost = rank === 1 ? 26 : rank === 2 ? 16 : 12
+  const bounceDelay = rank === 1 ? '0s' : rank === 2 ? '0.15s' : '0.3s'
+
   return (
     <svg
-      className="present-podium-mascot"
-      viewBox="-24 0 208 170"
-      width="208"
+      className={`present-podium-mascot present-podium-mascot--rank-${rank}${
+        occupied ? '' : ' present-podium-mascot--empty'
+      }`}
+      viewBox="-20 0 200 170"
+      width="200"
       height="170"
       overflow="visible"
       aria-hidden
+      style={{ animationDelay: bounceDelay, filter: `drop-shadow(0 8px 14px ${theme.glow})` }}
     >
-      <ellipse cx="80" cy="88" rx="58" ry="52" fill="#fef3c7" opacity="0.45" />
-      <ellipse cx="80" cy="158" rx="36" ry="7" fill="rgba(15, 23, 42, 0.14)" />
+      <ellipse cx="80" cy="88" rx="50" ry="44" fill={theme.skinShine} opacity="0.35" />
+      <ellipse cx="80" cy="158" rx="34" ry="6" fill="rgba(15, 23, 42, 0.12)" />
 
-      <g className="present-podium-streamer present-podium-streamer--left" opacity="0.9">
-        <path
-          d="M28 28 Q18 55 32 78 Q12 95 24 118"
-          fill="none"
-          stroke="#f472b6"
-          strokeWidth="4"
-          strokeLinecap="round"
-        />
-        <path
-          d="M40 22 Q22 48 38 72"
-          fill="none"
-          stroke="#38bdf8"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-        />
-        <circle cx="24" cy="118" r="5" fill="#f472b6" />
-        <circle cx="38" cy="72" r="4" fill="#38bdf8" />
-      </g>
-      <g className="present-podium-streamer present-podium-streamer--right" opacity="0.9">
-        <path
-          d="M132 28 Q142 55 128 78 Q148 95 136 118"
-          fill="none"
-          stroke="#34d399"
-          strokeWidth="4"
-          strokeLinecap="round"
-        />
-        <path
-          d="M120 22 Q138 48 122 72"
-          fill="none"
-          stroke="#a78bfa"
-          strokeWidth="3.5"
-          strokeLinecap="round"
-        />
-        <circle cx="136" cy="118" r="5" fill="#34d399" />
-        <circle cx="122" cy="72" r="4" fill="#a78bfa" />
-      </g>
+      {rank === 1 ? (
+        <>
+          <g className="present-podium-streamer present-podium-streamer--left" opacity="0.95">
+            <path
+              d="M28 28 Q18 55 32 78 Q12 95 24 118"
+              fill="none"
+              stroke={theme.accent}
+              strokeWidth="4"
+              strokeLinecap="round"
+            />
+            <path
+              d="M40 22 Q22 48 38 72"
+              fill="none"
+              stroke={theme.accent2}
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+            <circle cx="24" cy="118" r="5" fill={theme.accent} />
+            <circle cx="38" cy="72" r="4" fill={theme.accent2} />
+          </g>
+          <g className="present-podium-streamer present-podium-streamer--right" opacity="0.95">
+            <path
+              d="M132 28 Q142 55 128 78 Q148 95 136 118"
+              fill="none"
+              stroke="#34d399"
+              strokeWidth="4"
+              strokeLinecap="round"
+            />
+            <path
+              d="M120 22 Q138 48 122 72"
+              fill="none"
+              stroke="#a78bfa"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+            <circle cx="136" cy="118" r="5" fill="#34d399" />
+            <circle cx="122" cy="72" r="4" fill="#a78bfa" />
+          </g>
+        </>
+      ) : null}
 
-      <path d="M52 42 L80 8 L108 42 Z" fill="#7c3aed" />
-      <path d="M52 42 L80 8 L90 42 Z" fill="#a78bfa" opacity="0.55" />
-      <circle cx="80" cy="10" r="7" fill="#fbbf24" stroke="#f59e0b" strokeWidth="1.5" />
-      <circle cx="80" cy="10" r="3" fill="#fff7ed" />
-      <ellipse cx="80" cy="42" rx="30" ry="6" fill="#4c1d95" />
-      <circle cx="62" cy="30" r="3" fill="#f472b6" />
-      <circle cx="95" cy="26" r="2.5" fill="#38bdf8" />
-      <circle cx="72" cy="22" r="2" fill="#fde68a" />
+      {/* Crown / laurels by rank */}
+      {rank === 1 ? (
+        <>
+          <path d="M52 42 L80 8 L108 42 Z" fill={theme.shirt} />
+          <path d="M52 42 L80 8 L90 42 Z" fill={theme.shirtMid} opacity="0.55" />
+          <circle cx="80" cy="10" r="7" fill={theme.medal} stroke={theme.medalRim} strokeWidth="1.5" />
+          <circle cx="80" cy="10" r="3" fill="#fff7ed" />
+          <ellipse cx="80" cy="42" rx="30" ry="6" fill={theme.pants} />
+        </>
+      ) : rank === 2 ? (
+        <>
+          <ellipse cx="80" cy="34" rx="28" ry="10" fill={theme.shirtDark} />
+          <path
+            d="M54 36 Q80 18 106 36"
+            fill="none"
+            stroke={theme.medal}
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+          <circle cx="80" cy="22" r="5" fill={theme.medal} stroke={theme.medalRim} strokeWidth="1.2" />
+        </>
+      ) : (
+        <>
+          <path d="M56 40 Q80 22 104 40" fill="none" stroke={theme.medalRim} strokeWidth="4" />
+          <path d="M62 40 Q80 28 98 40" fill="none" stroke={theme.medal} strokeWidth="3" />
+          <circle cx="80" cy="26" r="4.5" fill={theme.medal} stroke={theme.medalRim} strokeWidth="1.1" />
+        </>
+      )}
 
-      <circle cx="80" cy="68" r="32" fill="#fcd34d" />
-      <circle cx="80" cy="68" r="32" fill="url(#mascotHeadShine)" />
-      <ellipse cx="68" cy="62" rx="10" ry="7" fill="#fef9c3" opacity="0.55" />
-
-      <ellipse cx="58" cy="76" rx="7" ry="4.5" fill="#fb7185" opacity="0.45" />
-      <ellipse cx="102" cy="76" rx="7" ry="4.5" fill="#fb7185" opacity="0.45" />
-
-      <ellipse cx="68" cy="64" rx="5.5" ry="6.5" fill="#1e3a5f" />
-      <ellipse cx="92" cy="64" rx="5.5" ry="6.5" fill="#1e3a5f" />
-      <circle cx="70" cy="62" r="2" fill="#fff" />
-      <circle cx="94" cy="62" r="2" fill="#fff" />
-
+      {/* Head */}
+      <circle cx="80" cy="68" r="30" fill={theme.skin} />
+      <circle cx="80" cy="68" r="30" fill={`url(#${gid}-shine)`} />
+      <ellipse cx="68" cy="62" rx="9" ry="6" fill={theme.skinShine} opacity="0.5" />
+      <ellipse cx="58" cy="76" rx="6.5" ry="4" fill="#fb7185" opacity="0.4" />
+      <ellipse cx="102" cy="76" rx="6.5" ry="4" fill="#fb7185" opacity="0.4" />
+      <ellipse cx="68" cy="64" rx="5" ry="6" fill="#1e3a5f" />
+      <ellipse cx="92" cy="64" rx="5" ry="6" fill="#1e3a5f" />
+      <circle cx="70" cy="62" r="1.8" fill="#fff" />
+      <circle cx="94" cy="62" r="1.8" fill="#fff" />
       <path
         d="M66 78 Q80 92 94 78"
         fill="none"
         stroke="#1e3a5f"
-        strokeWidth="3.5"
+        strokeWidth="3.2"
         strokeLinecap="round"
       />
-      <path d="M72 82 Q80 88 88 82" fill="#fb7185" opacity="0.35" />
 
+      {/* Body + medal */}
       <path
-        d="M52 98 Q52 92 80 90 Q108 92 108 98 L112 128 Q80 138 48 128 Z"
-        fill="#2563eb"
+        d="M54 98 Q54 92 80 90 Q106 92 106 98 L110 126 Q80 136 50 126 Z"
+        fill={theme.shirt}
       />
-      <path d="M60 98 Q80 94 100 98 L102 122 Q80 128 58 122 Z" fill="#3b82f6" />
-      <path d="M80 94 L80 128" stroke="#1d4ed8" strokeWidth="2" opacity="0.35" />
-      <path d="M74 108 L80 102 L86 108 L86 116 L74 116 Z" fill="#fbbf24" />
-      <rect x="76" y="116" width="8" height="3" rx="1" fill="#f59e0b" />
-      <rect x="73" y="119" width="14" height="3" rx="1.5" fill="#d97706" />
+      <path d="M62 98 Q80 94 98 98 L100 120 Q80 126 60 120 Z" fill={theme.shirtMid} />
+      <circle cx="80" cy="112" r="10" fill={theme.medal} stroke={theme.medalRim} strokeWidth="2" />
+      <text
+        x="80"
+        y="116"
+        textAnchor="middle"
+        fontSize="11"
+        fontWeight="800"
+        fill={rank === 2 ? '#334155' : '#78350f'}
+        fontFamily="system-ui, sans-serif"
+      >
+        {rank}
+      </text>
 
+      {/* Arms — 1st both up, 2nd wave, 3rd small cheer */}
       <g className="present-podium-mascot-arm present-podium-mascot-arm--left">
         <animateTransform
           attributeName="transform"
           type="rotate"
-          values="0 54 104; -20 54 104; 0 54 104"
+          values={`0 54 104; -${armBoost} 54 104; 0 54 104`}
           keyTimes="0; 0.5; 1"
-          dur="1.2s"
+          dur={rank === 1 ? '1.05s' : '1.35s'}
           repeatCount="indefinite"
           calcMode="spline"
           keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"
         />
         <path
-          d="M54 104 Q34 88 28 64"
+          d={rank === 3 ? 'M54 104 Q40 96 34 78' : 'M54 104 Q34 88 28 64'}
           fill="none"
-          stroke="#fcd34d"
-          strokeWidth="11"
+          stroke={theme.skin}
+          strokeWidth="10"
           strokeLinecap="round"
         />
-        <ellipse cx="24" cy="54" rx="12" ry="14" transform="rotate(-28 24 54)" fill="#fbbf24" />
         <ellipse
-          cx="24"
-          cy="54"
-          rx="12"
-          ry="14"
-          transform="rotate(-28 24 54)"
-          fill="none"
-          stroke="#f59e0b"
-          strokeWidth="1.1"
-        />
-        <ellipse cx="34" cy="48" rx="5.5" ry="8" transform="rotate(18 34 48)" fill="#fcd34d" />
-        <ellipse
-          cx="34"
-          cy="48"
-          rx="5.5"
-          ry="8"
-          transform="rotate(18 34 48)"
-          fill="none"
-          stroke="#f59e0b"
-          strokeWidth="0.9"
-        />
-        <ellipse
-          cx="21"
-          cy="48"
-          rx="4.5"
-          ry="3"
-          transform="rotate(-28 21 48)"
-          fill="#fde68a"
-          opacity="0.55"
-        />
-        <path
-          d="M4 36 L5.6 40.4 L10 42 L5.6 43.6 L4 48 L2.4 43.6 L-2 42 L2.4 40.4 Z"
-          fill="#f472b6"
+          cx={rank === 3 ? 32 : 24}
+          cy={rank === 3 ? 72 : 54}
+          rx="10"
+          ry="12"
+          fill={theme.skin}
+          stroke={theme.skinDeep}
+          strokeWidth="1"
         />
       </g>
       <g className="present-podium-mascot-arm present-podium-mascot-arm--right">
         <animateTransform
           attributeName="transform"
           type="rotate"
-          values="0 106 104; 20 106 104; 0 106 104"
+          values={`0 106 104; ${armBoost} 106 104; 0 106 104`}
           keyTimes="0; 0.5; 1"
-          dur="1.2s"
+          dur={rank === 1 ? '1.05s' : rank === 2 ? '1.2s' : '1.45s'}
           repeatCount="indefinite"
           calcMode="spline"
           keySplines="0.42 0 0.58 1; 0.42 0 0.58 1"
         />
         <path
-          d="M106 104 Q126 88 132 64"
+          d={rank === 2 ? 'M106 104 Q128 92 138 70' : rank === 3 ? 'M106 104 Q120 96 126 78' : 'M106 104 Q126 88 132 64'}
           fill="none"
-          stroke="#fcd34d"
-          strokeWidth="11"
+          stroke={theme.skin}
+          strokeWidth="10"
           strokeLinecap="round"
         />
-        <ellipse cx="136" cy="54" rx="12" ry="14" transform="rotate(28 136 54)" fill="#fbbf24" />
         <ellipse
-          cx="136"
-          cy="54"
-          rx="12"
-          ry="14"
-          transform="rotate(28 136 54)"
-          fill="none"
-          stroke="#f59e0b"
-          strokeWidth="1.1"
-        />
-        <ellipse cx="126" cy="48" rx="5.5" ry="8" transform="rotate(-18 126 48)" fill="#fcd34d" />
-        <ellipse
-          cx="126"
-          cy="48"
-          rx="5.5"
-          ry="8"
-          transform="rotate(-18 126 48)"
-          fill="none"
-          stroke="#f59e0b"
-          strokeWidth="0.9"
-        />
-        <ellipse
-          cx="139"
-          cy="48"
-          rx="4.5"
-          ry="3"
-          transform="rotate(28 139 48)"
-          fill="#fde68a"
-          opacity="0.55"
-        />
-        <path
-          d="M156 36 L157.6 40.4 L162 42 L157.6 43.6 L156 48 L154.4 43.6 L150 42 L154.4 40.4 Z"
-          fill="#38bdf8"
+          cx={rank === 2 ? 140 : rank === 3 ? 128 : 136}
+          cy={rank === 2 ? 64 : rank === 3 ? 72 : 54}
+          rx="10"
+          ry="12"
+          fill={theme.skin}
+          stroke={theme.skinDeep}
+          strokeWidth="1"
         />
       </g>
 
-      <path d="M64 128 L60 152" stroke="#1e40af" strokeWidth="10" strokeLinecap="round" />
-      <path d="M96 128 L100 152" stroke="#1e40af" strokeWidth="10" strokeLinecap="round" />
-      <ellipse cx="58" cy="154" rx="12" ry="5" fill="#0f172a" />
-      <ellipse cx="102" cy="154" rx="12" ry="5" fill="#0f172a" />
+      <path d="M66 126 L62 150" stroke={theme.pants} strokeWidth="9" strokeLinecap="round" />
+      <path d="M94 126 L98 150" stroke={theme.pants} strokeWidth="9" strokeLinecap="round" />
+      <ellipse cx="60" cy="152" rx="11" ry="4.5" fill={theme.shoes} />
+      <ellipse cx="100" cy="152" rx="11" ry="4.5" fill={theme.shoes} />
 
       <defs>
-        <radialGradient id="mascotHeadShine" cx="35%" cy="30%" r="65%">
-          <stop offset="0%" stopColor="#fef9c3" stopOpacity="0.55" />
-          <stop offset="55%" stopColor="#fcd34d" stopOpacity="0" />
-          <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.25" />
+        <radialGradient id={`${gid}-shine`} cx="35%" cy="30%" r="65%">
+          <stop offset="0%" stopColor={theme.skinShine} stopOpacity="0.55" />
+          <stop offset="55%" stopColor={theme.skin} stopOpacity="0" />
+          <stop offset="100%" stopColor={theme.skinDeep} stopOpacity="0.28" />
         </radialGradient>
       </defs>
     </svg>
@@ -341,10 +376,6 @@ export function PodiumCelebration({ leaderboard, showTitle = true, className = '
           ))}
         </div>
 
-        <div className="present-podium-mascot-wrap mb-[clamp(-0.5rem,0.5vh,0.25rem)]">
-          <PodiumMascot />
-        </div>
-
         <div className="present-podium-row flex w-full max-w-6xl items-end justify-center gap-[clamp(0.35rem,2.5vw,2rem)]">
           {PODIUM_ORDER.map(({ rank, place }) => {
             const entry = byRank[rank]
@@ -356,6 +387,9 @@ export function PodiumCelebration({ leaderboard, showTitle = true, className = '
                   animationDelay: `${rank === 1 ? 0.15 : rank === 2 ? 0.05 : 0.28}s`,
                 }}
               >
+                <div className="present-podium-mascot-wrap present-podium-mascot-wrap--seat">
+                  <PodiumMascot rank={rank} occupied={Boolean(entry)} />
+                </div>
                 <div className="present-podium-info">
                   {entry ? (
                     <>

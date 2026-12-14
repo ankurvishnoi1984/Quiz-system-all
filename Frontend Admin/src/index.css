@@ -851,13 +851,36 @@
     overflow: visible;
   }
 
+  .present-podium-mascot-wrap--seat {
+    margin-bottom: clamp(-0.35rem, 0.4vh, 0.15rem);
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
   .present-podium-mascot {
     display: block;
     overflow: visible;
-    width: clamp(8.5rem, 22vw, 13.5rem);
+    width: clamp(5.5rem, 14vw, 8.75rem);
     height: auto;
-    filter: drop-shadow(0 8px 16px rgba(124, 58, 237, 0.2));
     animation: present-podium-mascot-bounce 1.6s ease-in-out infinite;
+  }
+
+  .present-podium-mascot--rank-1 {
+    width: clamp(7rem, 18vw, 11rem);
+  }
+
+  .present-podium-mascot--rank-2 {
+    width: clamp(5.75rem, 14.5vw, 9rem);
+  }
+
+  .present-podium-mascot--rank-3 {
+    width: clamp(5.25rem, 13vw, 8.25rem);
+  }
+
+  .present-podium-mascot--empty {
+    opacity: 0.38;
+    filter: grayscale(0.35);
   }
 
   .present-podium-mascot-arm {
