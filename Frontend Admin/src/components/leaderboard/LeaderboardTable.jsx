@@ -77,8 +77,8 @@ export function LeaderboardTable({
       {hasAnyTime ? (
         <p className="pt-1 text-center text-xs text-slate-500">
           {timeMode === 'session'
-            ? 'Average time across answered questions · e.g. 7.123 s/ms'
-            : 'Time taken on this question · e.g. 7.123 s/ms'}
+            ? 'Average time across answered questions · e.g. 7.123 s (seconds)'
+            : 'Time taken on this question · e.g. 7.123 s (seconds)'}
         </p>
       ) : null}
     </div>

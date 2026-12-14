@@ -9,13 +9,13 @@ export function QuestionLeaderboard({ entries, brandTheme = false }) {
     <div
       className={`quiz-enter rounded-2xl border p-4 ${
         brand
-          ? 'border-[#1365B0]/30 border-l-[5px] border-l-[#F2AF00] bg-[linear-gradient(135deg,#FFFDF5_0%,#E8F3FB_65%,#FFFFFF_100%)] shadow-sm shadow-[#1365B0]/8'
-          : 'border-amber-200 bg-amber-50'
+          ? 'border-[#C98A00]/35 border-l-[5px] border-l-[#E5A100] bg-[linear-gradient(135deg,#FFF8E8_0%,#FFFDF5_55%,#FFFFFF_100%)] shadow-sm shadow-[#E5A100]/12'
+          : 'border-orange-200 border-l-[5px] border-l-orange-500 bg-orange-50'
       }`}
     >
-      <p className={`text-sm font-bold ${brand ? 'text-[#0C4578]' : 'text-amber-900'}`}>
+      <p className={`text-sm font-bold ${brand ? 'text-[#7A5200]' : 'text-orange-950'}`}>
         <Trophy
-          className={`mr-2 inline size-4 ${brand ? 'text-[#F2AF00]' : ''}`}
+          className={`mr-2 inline size-4 ${brand ? 'text-[#E5A100]' : 'text-orange-600'}`}
           aria-hidden
         />
         Question rankings

@@ -38,6 +38,14 @@ export const PARTICIPANT_DENSITY_LEVELS = [
     panelClass: 'space-y-2 p-3',
     optionPadClass: 'px-3 py-2',
   },
+  {
+    id: 4,
+    title: { minPx: 12, maxPx: 14, maxLines: 2 },
+    option: { minPx: 11, maxPx: 12, maxLines: 2 },
+    mediaMaxHeightClass: 'max-h-24',
+    panelClass: 'space-y-1.5 p-2.5',
+    optionPadClass: 'px-2.5 py-1.5',
+  },
 ]
 
 export function getParticipantDensityLevel(id) {

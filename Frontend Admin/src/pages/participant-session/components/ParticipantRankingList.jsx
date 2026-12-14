@@ -4,8 +4,8 @@ import { paletteForRank } from '../../../utils/rankingPalettes'
 import { formatQuizSubmitTimeParticipant } from '../../../utils/quizResponseTime'
 
 const TIME_HINTS = {
-  question: 'Time taken on this question · e.g. 7.123 s/ms',
-  session: 'Average time across answered questions · e.g. 7.123 s/ms',
+  question: 'Time taken on this question · e.g. 7.123 s (seconds)',
+  session: 'Average time across answered questions · e.g. 7.123 s (seconds)',
 }
 
 function RankingTimeBadge({ responseTimeMs, timeMode, ringClass = 'ring-amber-200/70' }) {

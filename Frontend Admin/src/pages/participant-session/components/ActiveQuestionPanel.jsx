@@ -1,14 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { CheckCircle2, CircleDashed, ListChecks, Pencil } from 'lucide-react'
+import { AnswerConfettiBurst } from '../../../components/participant-session/AnswerConfettiBurst'
 import { QuestionMedia } from '../../../components/participant-session/QuestionMedia'
 import { FitText } from '../../../components/ui/FitText'
 import { useParticipantSubmitVisibleDensity } from '../../../hooks/useParticipantSubmitVisibleDensity'
-import {
-  ANSWER_CORRECT_SURFACE,
-  ANSWER_CORRECT_TEXT,
-  ANSWER_WRONG_SURFACE,
-  ANSWER_WRONG_TEXT,
-} from '../../../utils/answerRevealColors'
 import { getParticipantDensityLevel } from '../utils/participantQuestionDensity'
 import { ParticipantFitProvider } from './ParticipantFitContext'
 import { McqOptions } from './question/McqOptions'
@@ -70,6 +65,8 @@ export function ActiveQuestionPanel({
   surveyResults,
   surveyResultsLoading,
   brandTheme = false,
+  /** Zoom / embed side panel — start denser and tighten chrome. */
+  compactLayout = false,
   onTagsInputChange,
   onAddTag,
   onSelectOption,
@@ -97,7 +94,14 @@ export function ActiveQuestionPanel({
     actionsRef,
     contentKey,
     hasMedia,
+    baseDensityId: compactLayout ? 2 : 0,
   })
+  const showCorrectCelebration =
+    canSeeAnswerReveal &&
+    hasSubmittedQuestion &&
+    !question.isSurvey &&
+    (question.type === 'MCQ' || question.type === 'True/False' || question.type === 'Match') &&
+    participantAnswerIsCorrect === true
 
   // When the host shows results (esp. Zoom CEF), jump the scroll container so
   // participants see rankings / MCQ results without hunting below the fold.
@@ -219,8 +223,12 @@ export function ActiveQuestionPanel({
       ref={panelRef}
       key={question.id}
       data-pq-density={densityId}
-      className={`participant-surface quiz-fade-in rounded-2xl border border-blue-200/70 bg-white shadow-sm shadow-navy-900/5 ${density.panelClass}`}
+      data-pq-compact={compactLayout ? '1' : undefined}
+      className={`participant-surface quiz-fade-in relative overflow-hidden rounded-2xl border border-blue-200/70 bg-white shadow-sm shadow-navy-900/5 ${density.panelClass} ${
+        compactLayout ? 'participant-surface--compact' : ''
+      }`}
     >
+      <AnswerConfettiBurst active={showCorrectCelebration} />
       {navigationEnabled ? (
       <div className="flex w-full flex-col gap-2">
           <p className="participant-accent-text min-w-0 truncate text-xs font-semibold uppercase tracking-wider text-navy-700">
@@ -534,22 +542,14 @@ export function ActiveQuestionPanel({
           <div
             className={`rounded-2xl border p-4 ${
               participantAnswerIsCorrect
-                ? `quiz-banner-in ${ANSWER_CORRECT_SURFACE}`
-                : `quiz-banner-wrong ${ANSWER_WRONG_SURFACE}`
+                ? 'quiz-banner-in border-[#1B8A5A] bg-[#1B8A5A]'
+                : 'quiz-banner-wrong border-[#DC222D] bg-[#DC222D]'
             }`}
           >
-            <p
-              className={`text-sm font-semibold ${
-                participantAnswerIsCorrect ? ANSWER_CORRECT_TEXT : ANSWER_WRONG_TEXT
-              }`}
-            >
+            <p className="text-sm font-semibold text-white">
               {participantAnswerIsCorrect
-                ? question.type === 'Match'
-                  ? 'All pairs correct'
-                  : 'Correct Answer'
-                : question.type === 'Match'
-                  ? 'Some pairs were incorrect'
-                  : 'Incorrect Answer'}
+                ? 'Your answer is correct'
+                : 'Your answer is incorrect'}
             </p>
           </div>
         )}

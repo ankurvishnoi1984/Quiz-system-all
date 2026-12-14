@@ -3606,6 +3606,7 @@ function ParticipantSessionPage({
             surveyResults={surveyResultsQuery.data}
             surveyResultsLoading={surveyResultsQuery.isLoading}
             brandTheme={zoomBrandTheme}
+            compactLayout={Boolean(embed || zoomBrandTheme)}
             onTagsInputChange={setTagsInput}
             onAddTag={handleAddWordCloudTag}
             onSelectOption={handleSelectOption}

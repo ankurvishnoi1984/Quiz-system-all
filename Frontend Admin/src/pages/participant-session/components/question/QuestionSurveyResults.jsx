@@ -64,17 +64,17 @@ export function QuestionSurveyResults({ question, results, isLoading, brandTheme
     <div
       className={`rounded-2xl border p-4 ${
         brand
-          ? 'border-[#1365B0]/30 border-l-[5px] border-l-[#F2AF00] bg-[linear-gradient(135deg,#FFFFFF_0%,#E8F3FB_70%,#F7FAFC_100%)] shadow-sm shadow-[#1365B0]/8'
-          : 'border-sky-200 bg-sky-50/80'
+          ? 'border-[#1365B0]/35 border-l-[5px] border-l-[#1365B0] bg-[linear-gradient(135deg,#F4F9FD_0%,#E4F0FA_65%,#FFFFFF_100%)] shadow-sm shadow-[#1365B0]/10'
+          : 'border-teal-200 border-l-[5px] border-l-teal-500 bg-teal-50/80'
       }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className={`text-sm font-bold ${brand ? 'text-[#0C4578]' : 'text-sky-950'}`}>
+          <p className={`text-sm font-bold ${brand ? 'text-[#0C4578]' : 'text-teal-950'}`}>
             <BarChart3 className="mr-2 inline size-4" />
             {resultsTitle}
           </p>
-          <p className={`mt-1 text-xs ${brand ? 'text-[#1365B0]/85' : 'text-sky-900/80'}`}>
+          <p className={`mt-1 text-xs ${brand ? 'text-[#1365B0]/85' : 'text-teal-900/80'}`}>
             Anonymous group results · no names shown
           </p>
         </div>
@@ -84,11 +84,11 @@ export function QuestionSurveyResults({ question, results, isLoading, brandTheme
       </div>
 
       {isLoading ? (
-        <p className={`mt-3 text-sm ${brand ? 'text-[#0C4578]/80' : 'text-sky-900/80'}`}>
+        <p className={`mt-3 text-sm ${brand ? 'text-[#0C4578]/80' : 'text-teal-900/80'}`}>
           Loading results…
         </p>
       ) : !view || view.totalResponses === 0 ? (
-        <p className={`mt-3 text-sm ${brand ? 'text-[#0C4578]/80' : 'text-sky-900/80'}`}>
+        <p className={`mt-3 text-sm ${brand ? 'text-[#0C4578]/80' : 'text-teal-900/80'}`}>
           Results will appear here as more people respond.
         </p>
       ) : view.kind === 'rating' ? (
@@ -133,7 +133,7 @@ export function QuestionSurveyResults({ question, results, isLoading, brandTheme
           />
         </div>
       ) : view.kind === 'text' ? (
-        <p className={`mt-3 text-sm ${brand ? 'text-[#0C4578]/80' : 'text-sky-900/80'}`}>
+        <p className={`mt-3 text-sm ${brand ? 'text-[#0C4578]/80' : 'text-teal-900/80'}`}>
           {view.totalResponses} open-text response{view.totalResponses === 1 ? '' : 's'} collected.
         </p>
       ) : (

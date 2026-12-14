@@ -15,12 +15,23 @@ export function useParticipantSubmitVisibleDensity({
   actionsRef,
   contentKey,
   hasMedia = false,
+  /** Zoom / narrow embeds start denser so less scrolling is needed. */
+  baseDensityId = 0,
 }) {
-  const [densityId, setDensityId] = useState(() => (hasMedia ? 1 : 0))
+  const resolveBase = () => {
+    const mediaBump = hasMedia ? 1 : 0
+    return Math.min(
+      PARTICIPANT_DENSITY_LEVELS.length - 1,
+      Math.max(0, Number(baseDensityId) || 0) + mediaBump,
+    )
+  }
+
+  const [densityId, setDensityId] = useState(resolveBase)
 
   useLayoutEffect(() => {
-    setDensityId(hasMedia ? 1 : 0)
-  }, [contentKey, hasMedia])
+    setDensityId(resolveBase())
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute when inputs change
+  }, [contentKey, hasMedia, baseDensityId])
 
   useLayoutEffect(() => {
     const panel = panelRef.current

@@ -284,26 +284,22 @@
   }
 
   /*
-   * Correct / wrong reveal — mixed brand pattern (never themed).
-   * Correct: green meaning + brand-blue border + green left rail (not flat Slido green).
-   * Wrong: logo red left rail + soft warm wash.
+   * Correct / wrong reveal — solid fill + white text (never themed).
    */
   .quiz-option-reveal--correct {
-    border-color: rgba(19, 101, 176, 0.45) !important;
-    border-left-width: 5px !important;
-    border-left-color: #1b8a5a !important;
-    background: linear-gradient(135deg, #edf8f1 0%, #eef6fb 55%, #f8fbfd 100%) !important;
-    color: #14532d !important;
-    box-shadow: 0 0 0 1px rgba(19, 101, 176, 0.16) !important;
+    border-color: #1b8a5a !important;
+    background: #1b8a5a !important;
+    color: #ffffff !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12) !important;
+    animation: quiz-correct-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .quiz-option-reveal--wrong {
-    border-color: rgba(220, 34, 45, 0.35) !important;
-    border-left-width: 5px !important;
-    border-left-color: #dc222d !important;
-    background: linear-gradient(135deg, #fbf1f2 0%, #f8f7f7 70%, #ffffff 100%) !important;
-    color: #8f161e !important;
-    box-shadow: 0 0 0 1px rgba(220, 34, 45, 0.12) !important;
+    border-color: #dc222d !important;
+    background: #dc222d !important;
+    color: #ffffff !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12) !important;
+    animation: quiz-wrong-shake 0.45s ease-out both;
   }
 
   .quiz-option-reveal--muted {
@@ -313,7 +309,13 @@
     box-shadow: none !important;
   }
 
-  .quiz-option-reveal .participant-option-badge {
+  .quiz-option-reveal--correct .participant-option-badge,
+  .quiz-option-reveal--wrong .participant-option-badge {
+    background: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+  }
+
+  .quiz-option-reveal--muted .participant-option-badge {
     background: rgba(15, 23, 42, 0.06) !important;
     color: inherit !important;
   }
@@ -1241,6 +1243,54 @@
   }
 }
 
+@keyframes quiz-correct-pop {
+  0% {
+    transform: scale(0.92);
+    box-shadow: 0 0 0 0 rgba(27, 138, 90, 0.45);
+  }
+  55% {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 8px rgba(27, 138, 90, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  }
+}
+
+@keyframes quiz-wrong-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+@keyframes answer-confetti-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--confetti-x, 0), 120px, 0) rotate(280deg) scale(1);
+  }
+}
+
 @keyframes quiz-slide-in {
   from {
     opacity: 0;
@@ -1622,6 +1672,118 @@
     radial-gradient(ellipse 70% 50% at 80% 100%, rgba(220, 34, 45, 0.06), transparent 55%),
     radial-gradient(ellipse 60% 40% at 10% 90%, rgba(27, 75, 107, 0.1), transparent 50%),
     linear-gradient(160deg, #d4e6f4 0%, #eef4f9 40%, #f5f8fb 70%, #e8f0f6 100%);
+}
+
+/* Zoom side panel: tighter type + spacing so the question fits without heavy scrolling */
+.zoom-hv-session.participant-session-bg {
+  font-size: 14px;
+}
+
+.zoom-hv-session .participant-surface--compact {
+  font-size: 13px;
+}
+
+.zoom-hv-session .participant-surface--compact .participant-accent-text {
+  font-size: 10px !important;
+  letter-spacing: 0.08em;
+}
+
+.zoom-hv-session .participant-surface--compact .quiz-option {
+  font-size: 12.5px !important;
+  line-height: 1.25 !important;
+}
+
+.zoom-hv-session .participant-surface--compact .participant-option-badge {
+  height: 1.25rem !important;
+  width: 1.25rem !important;
+  font-size: 10px !important;
+}
+
+.zoom-hv-session .participant-surface--compact .participant-btn-primary,
+.zoom-hv-session .participant-surface--compact .participant-btn-secondary {
+  height: 2.35rem !important;
+  font-size: 13px !important;
+}
+
+.zoom-hv-session .participant-surface--compact .rounded-2xl.border {
+  border-radius: 0.9rem;
+}
+
+.zoom-hv-session .participant-topbar {
+  gap: 0.5rem !important;
+  padding: 0.65rem 0.75rem !important;
+}
+
+.zoom-hv-session .participant-topbar .participant-heading {
+  font-size: 1rem !important;
+  line-height: 1.25 !important;
+}
+
+.zoom-hv-session .participant-topbar p {
+  font-size: 0.75rem !important;
+  line-height: 1.25 !important;
+}
+
+.zoom-hv-session .font-mono.text-\[11px\] {
+  font-size: 10px !important;
+}
+
+.answer-confetti {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+}
+
+.answer-confetti-piece {
+  position: absolute;
+  top: 18%;
+  width: 0.45rem;
+  height: 0.7rem;
+  border-radius: 2px;
+  opacity: 0;
+  --confetti-x: 0px;
+  animation-name: answer-confetti-burst;
+  animation-timing-function: cubic-bezier(0.22, 0.8, 0.3, 1);
+  animation-fill-mode: both;
+}
+
+.answer-confetti-piece--round {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+}
+
+.answer-confetti-piece--ribbon {
+  width: 0.22rem;
+  height: 0.9rem;
+  border-radius: 999px;
+}
+
+.answer-confetti-piece--1 {
+  background: #f2af00;
+  --confetti-x: -28px;
+}
+.answer-confetti-piece--2 {
+  background: #1365b0;
+  --confetti-x: 22px;
+}
+.answer-confetti-piece--3 {
+  background: #1b8a5a;
+  --confetti-x: -12px;
+}
+.answer-confetti-piece--4 {
+  background: #dc222d;
+  --confetti-x: 34px;
+}
+.answer-confetti-piece--5 {
+  background: #0c4578;
+  --confetti-x: -36px;
+}
+.answer-confetti-piece--6 {
+  background: #67e8f9;
+  --confetti-x: 14px;
 }
 
 [data-zoom-brand='highvoltage'] .rounded-xl.border-blue-200\/70,
