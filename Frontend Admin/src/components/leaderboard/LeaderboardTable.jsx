@@ -43,7 +43,12 @@ export function LeaderboardTable({
               >
                 {idx === 0 ? <Crown className={compact ? 'size-3.5' : 'size-4'} /> : displayRank}
               </div>
-              <p className="truncate font-semibold text-navy-900">{row.name || 'Anonymous'}</p>
+              <p
+                className="truncate font-semibold text-navy-900"
+                title={row.name || 'Anonymous'}
+              >
+                {row.name || 'Anonymous'}
+              </p>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
               <p className={`text-sm font-bold tabular-nums ${palette.score}`}>

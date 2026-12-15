@@ -59,7 +59,7 @@ function RankingRow({
           {isFirst ? <Crown className="size-3.5" aria-hidden /> : displayRank}
         </div>
         <div className="min-w-0">
-          <p className="truncate font-semibold text-navy-900">
+          <p className="truncate font-semibold text-navy-900" title={row.name || ''}>
             {row.name}
             {youLabel || highlighted ? (
               <span className="ml-2 rounded-md bg-navy-800 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">

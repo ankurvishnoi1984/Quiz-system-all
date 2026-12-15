@@ -49,6 +49,7 @@ function LeaderboardRow({ row, rank, maxScore, highlight, timeMode }) {
           className={`truncate font-semibold text-navy-900 ${
             highlight ? 'text-[clamp(1.15rem,3vw,1.65rem)]' : 'text-[clamp(1rem,2.5vw,1.35rem)]'
           }`}
+          title={row.name || ''}
         >
           {row.name}
         </p>
