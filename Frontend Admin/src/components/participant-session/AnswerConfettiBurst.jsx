@@ -1,13 +1,61 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
-const PIECE_COUNT = 18
+const SHOW_MS = 4600
+
+/** Deterministic pseudo-random so pieces don't jump between renders. */
+function rand(seed) {
+  const x = Math.sin(seed * 9301 + 49297) * 233280
+  return x - Math.floor(x)
+}
+
+/** Cannons: bottom-left, bottom-right and a centre pop. */
+const SOURCES = [
+  { ox: 4, oy: 92, angleMin: -80, angleMax: -35, count: 44, power: 1 },
+  { ox: 96, oy: 92, angleMin: -145, angleMax: -100, count: 44, power: 1 },
+  { ox: 50, oy: 55, angleMin: -160, angleMax: -20, count: 52, power: 0.85 },
+]
+
+function buildPieces() {
+  const pieces = []
+  let n = 0
+  SOURCES.forEach((src, sIdx) => {
+    for (let i = 0; i < src.count; i += 1) {
+      const seed = n + 1
+      const angle = src.angleMin + rand(seed) * (src.angleMax - src.angleMin)
+      const rad = (angle * Math.PI) / 180
+      const speed = (260 + rand(seed + 11) * 360) * src.power
+      const dx = Math.cos(rad) * speed
+      const up = Math.sin(rad) * speed * 0.9
+      const fall = 260 + rand(seed + 23) * 420
+      pieces.push({
+        id: n,
+        color: (n % 8) + 1,
+        shape: n % 3 === 0 ? 'round' : n % 3 === 1 ? 'ribbon' : 'rect',
+        style: {
+          '--ox': `${src.ox}%`,
+          '--oy': `${src.oy}%`,
+          '--dx': `${dx.toFixed(0)}px`,
+          '--dx-mid': `${(dx * 0.72).toFixed(0)}px`,
+          '--up': `${up.toFixed(0)}px`,
+          '--fall': `${fall.toFixed(0)}px`,
+          '--rot': `${Math.round((rand(seed + 5) - 0.5) * 1440)}deg`,
+          animationDelay: `${(sIdx === 2 ? 0.25 : 0) + (i % 6) * 0.04 + (i > src.count / 2 ? 0.55 : 0)}s`,
+          animationDuration: `${(2.6 + rand(seed + 7) * 1.4).toFixed(2)}s`,
+        },
+      })
+      n += 1
+    }
+  })
+  return pieces
+}
 
 /**
- * Short confetti burst when the participant's answer is correct after reveal.
+ * Big confetti blast when the participant's answer is correct after reveal.
  */
 export function AnswerConfettiBurst({ active = false }) {
   const [show, setShow] = useState(false)
   const [burstKey, setBurstKey] = useState(0)
+  const pieces = useMemo(buildPieces, [])
 
   useEffect(() => {
     if (!active) {
@@ -16,7 +64,7 @@ export function AnswerConfettiBurst({ active = false }) {
     }
     setBurstKey((k) => k + 1)
     setShow(true)
-    const timer = window.setTimeout(() => setShow(false), 2200)
+    const timer = window.setTimeout(() => setShow(false), SHOW_MS)
     return () => window.clearTimeout(timer)
   }, [active])
 
@@ -24,21 +72,11 @@ export function AnswerConfettiBurst({ active = false }) {
 
   return (
     <div className="answer-confetti" aria-hidden key={burstKey}>
-      {Array.from({ length: PIECE_COUNT }, (_, i) => (
+      {pieces.map((p) => (
         <span
-          key={i}
-          className={`answer-confetti-piece answer-confetti-piece--${(i % 6) + 1} ${
-            i % 3 === 0
-              ? 'answer-confetti-piece--round'
-              : i % 3 === 1
-                ? 'answer-confetti-piece--ribbon'
-                : ''
-          }`}
-          style={{
-            left: `${6 + ((i * 37) % 88)}%`,
-            animationDelay: `${(i % 8) * 0.05}s`,
-            animationDuration: `${1.4 + (i % 5) * 0.12}s`,
-          }}
+          key={p.id}
+          className={`answer-confetti-piece answer-confetti-piece--${p.color} answer-confetti-piece--${p.shape}`}
+          style={p.style}
         />
       ))}
     </div>
