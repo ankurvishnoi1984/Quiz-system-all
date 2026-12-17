@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 
-const SHOW_MS = 4600
+const SHOW_MS = 3000
 
 /** Deterministic pseudo-random so pieces don't jump between renders. */
 function rand(seed) {
@@ -10,9 +10,9 @@ function rand(seed) {
 
 /** Cannons: bottom-left, bottom-right and a centre pop. */
 const SOURCES = [
-  { ox: 4, oy: 92, angleMin: -80, angleMax: -35, count: 44, power: 1 },
-  { ox: 96, oy: 92, angleMin: -145, angleMax: -100, count: 44, power: 1 },
-  { ox: 50, oy: 55, angleMin: -160, angleMax: -20, count: 52, power: 0.85 },
+  { ox: 4, oy: 92, angleMin: -80, angleMax: -40, count: 18, power: 0.7 },
+  { ox: 96, oy: 92, angleMin: -140, angleMax: -100, count: 18, power: 0.7 },
+  { ox: 50, oy: 55, angleMin: -150, angleMax: -30, count: 16, power: 0.55 },
 ]
 
 function buildPieces() {
@@ -26,7 +26,7 @@ function buildPieces() {
       const speed = (260 + rand(seed + 11) * 360) * src.power
       const dx = Math.cos(rad) * speed
       const up = Math.sin(rad) * speed * 0.9
-      const fall = 260 + rand(seed + 23) * 420
+      const fall = 180 + rand(seed + 23) * 240
       pieces.push({
         id: n,
         color: (n % 8) + 1,
@@ -39,8 +39,8 @@ function buildPieces() {
           '--up': `${up.toFixed(0)}px`,
           '--fall': `${fall.toFixed(0)}px`,
           '--rot': `${Math.round((rand(seed + 5) - 0.5) * 1440)}deg`,
-          animationDelay: `${(sIdx === 2 ? 0.25 : 0) + (i % 6) * 0.04 + (i > src.count / 2 ? 0.55 : 0)}s`,
-          animationDuration: `${(2.6 + rand(seed + 7) * 1.4).toFixed(2)}s`,
+          animationDelay: `${(sIdx === 2 ? 0.25 : 0) + (i % 6) * 0.04 + (i > src.count / 2 ? 0.3 : 0)}s`,
+          animationDuration: `${(1.8 + rand(seed + 7) * 0.8).toFixed(2)}s`,
         },
       })
       n += 1
