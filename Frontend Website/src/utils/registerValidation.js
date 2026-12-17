@@ -15,9 +15,9 @@ export function validateEmail(value) {
   return ''
 }
 
-export function validateMobile(value) {
+export function validateMobile(value, { required = false } = {}) {
   const raw = String(value || '').trim()
-  if (!raw) return 'Mobile number is required'
+  if (!raw) return required ? 'Mobile number is required' : ''
   const digits = raw.replace(/\D/g, '')
   let local = digits
   if (local.startsWith('91') && local.length === 12) local = local.slice(2)
@@ -53,11 +53,14 @@ export function validateTermsAccepted(value) {
   return ''
 }
 
-export function validateRegisterForm(fields, { requirePassword = true } = {}) {
+export function validateRegisterForm(
+  fields,
+  { requirePassword = true, requireMobile = false } = {},
+) {
   return {
     fullName: validateFullName(fields.fullName),
     email: validateEmail(fields.email),
-    mobile: validateMobile(fields.mobile),
+    mobile: validateMobile(fields.mobile, { required: requireMobile }),
     password: requirePassword ? validatePassword(fields.password) : '',
     plan: validatePlanId(fields.selectedPlanId),
     companyName: validateCompanyName(fields.companyName),

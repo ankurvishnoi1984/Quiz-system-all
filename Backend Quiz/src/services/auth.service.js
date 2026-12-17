@@ -21,7 +21,11 @@ const {
   verifyRefreshToken,
   verifyEmailVerificationToken
 } = require("../utils/jwt");
-const { isPaymentOtpEnabled, isLoginOtpEnabled } = require("../config/auth-features");
+const {
+  isPaymentOtpEnabled,
+  isLoginOtpEnabled,
+  isMobileOtpEnabled
+} = require("../config/auth-features");
 const {
   PURPOSES,
   sendOtp,
@@ -145,13 +149,20 @@ async function registerUser(input) {
 
 async function signupUser(input) {
   const email = input.email.toLowerCase().trim();
-  const mobileRaw = input.mobile_number || input.mobile;
-  if (!isValidMobile(mobileRaw)) {
+  const mobileRaw = String(input.mobile_number || input.mobile || "").trim();
+  let mobileNumber = null;
+  if (mobileRaw) {
+    if (!isValidMobile(mobileRaw)) {
+      const error = new Error("A valid mobile number is required");
+      error.statusCode = 400;
+      throw error;
+    }
+    mobileNumber = normalizeMobile(mobileRaw);
+  } else if (isMobileOtpEnabled()) {
     const error = new Error("A valid mobile number is required");
     error.statusCode = 400;
     throw error;
   }
-  const mobileNumber = normalizeMobile(mobileRaw);
 
   const firebaseToken = String(
     input.firebase_id_token || input.firebaseIdToken || input.idToken || input.id_token || ""
@@ -195,11 +206,13 @@ async function signupUser(input) {
     }
   }
 
-  const existingMobile = await User.findOne({ where: { mobile_number: mobileNumber } });
-  if (existingMobile) {
-    const error = new Error("Mobile number already registered");
-    error.statusCode = 409;
-    throw error;
+  if (mobileNumber) {
+    const existingMobile = await User.findOne({ where: { mobile_number: mobileNumber } });
+    if (existingMobile) {
+      const error = new Error("Mobile number already registered");
+      error.statusCode = 409;
+      throw error;
+    }
   }
 
   const planId = Number(input.plan_id);

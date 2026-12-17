@@ -23,6 +23,7 @@ export function JoinFormView({
   onMobileChange,
   otpEnabled = false,
   otpChannel = 'email',
+  mobileOtpEnabled = true,
   onOtpChannelChange,
   otpCode = '',
   onOtpCodeChange,
@@ -42,7 +43,8 @@ export function JoinFormView({
   const showMobile =
     joinRequirement === 'name_mobile' || joinRequirement === 'name_email_mobile'
   const needsOtp = otpEnabled && CONTACT_JOIN_TYPES.has(joinRequirement)
-  const showChannelPicker = needsOtp && joinRequirement === 'name_email_mobile'
+  const showChannelPicker =
+    needsOtp && joinRequirement === 'name_email_mobile' && mobileOtpEnabled
   const busy = otpBusy || joinBusy
 
   return (
@@ -175,7 +177,7 @@ export function JoinFormView({
                   </div>
                 ) : (
                   <p className="text-xs text-slate-500">
-                    We&apos;ll send a code to your {joinRequirement === 'name_mobile' ? 'mobile' : 'email'}.
+                    We&apos;ll send a code to your {joinRequirement === 'name_mobile' && mobileOtpEnabled ? 'mobile' : 'email'}.
                   </p>
                 )}
 

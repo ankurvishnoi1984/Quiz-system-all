@@ -8,7 +8,8 @@ const { isValidMobile, normalizeMobile } = require("../utils/phone");
 const {
   isPaymentOtpEnabled,
   isLoginOtpEnabled,
-  isAdminActionOtpEnabled
+  isAdminActionOtpEnabled,
+  isMobileOtpEnabled
 } = require("../config/auth-features");
 const env = require("../config/env");
 const { isRateLimitEnabled } = require("../utils/ip-rate-limit");
@@ -221,13 +222,6 @@ async function sendOtp({ email, purpose, fullName, mobile }) {
 
   let normalizedMobile = null;
   if (purpose === PURPOSES.PAYMENT) {
-    if (!isValidMobile(mobile)) {
-      const error = new Error("A valid mobile number is required");
-      error.statusCode = 400;
-      throw error;
-    }
-    normalizedMobile = normalizeMobile(mobile);
-
     const existingEmail = await User.findOne({ where: { email: normalizedEmail } });
     if (existingEmail) {
       const error = new Error("Email already registered");
@@ -235,11 +229,21 @@ async function sendOtp({ email, purpose, fullName, mobile }) {
       throw error;
     }
 
-    const existingMobile = await User.findOne({ where: { mobile_number: normalizedMobile } });
-    if (existingMobile) {
-      const error = new Error("Mobile number already registered");
-      error.statusCode = 409;
-      throw error;
+    // Mobile is only collected/verified by SMS when MOBILE_OTP_ENABLED=true.
+    if (isMobileOtpEnabled()) {
+      if (!isValidMobile(mobile)) {
+        const error = new Error("A valid mobile number is required");
+        error.statusCode = 400;
+        throw error;
+      }
+      normalizedMobile = normalizeMobile(mobile);
+
+      const existingMobile = await User.findOne({ where: { mobile_number: normalizedMobile } });
+      if (existingMobile) {
+        const error = new Error("Mobile number already registered");
+        error.statusCode = 409;
+        throw error;
+      }
     }
   }
 
@@ -372,7 +376,7 @@ function assertOtpVerifiedToken(token, { purpose, email, mobile } = {}) {
     }
   }
 
-  if (purpose === PURPOSES.PAYMENT && !decoded.mobile) {
+  if (purpose === PURPOSES.PAYMENT && isMobileOtpEnabled() && !decoded.mobile) {
     const error = new Error("Mobile verification is required. Please verify again.");
     error.statusCode = 401;
     throw error;
@@ -387,7 +391,7 @@ async function verifyOtp({ email, purpose, code, email_code, mobile, mobile_code
 
   const normalizedEmail = normalizeEmail(email);
 
-  if (purpose === PURPOSES.PAYMENT) {
+  if (purpose === PURPOSES.PAYMENT && isMobileOtpEnabled()) {
     if (!isValidMobile(mobile)) {
       const error = new Error("A valid mobile number is required");
       error.statusCode = 400;
@@ -425,7 +429,11 @@ async function verifyOtp({ email, purpose, code, email_code, mobile, mobile_code
     };
   }
 
-  await verifyOtpRecord(EmailOtp, { email: normalizedEmail, purpose }, code, "email");
+  const singleEmailCode =
+    purpose === PURPOSES.PAYMENT && email_code != null && String(email_code).trim() !== ""
+      ? email_code
+      : code;
+  await verifyOtpRecord(EmailOtp, { email: normalizedEmail, purpose }, singleEmailCode, "email");
 
   let userId = null;
   if (purpose === PURPOSES.LOGIN || purpose === PURPOSES.PLAN_RENEW) {
@@ -616,10 +624,29 @@ function normalizeJoinNickname(nickname) {
   return value || null;
 }
 
+/**
+ * Whether a join OTP is actually required for this session.
+ * With MOBILE_OTP_ENABLED=false, mobile-only sessions have no email to verify, so OTP is skipped.
+ */
+function isSessionJoinOtpRequired(session) {
+  if (!session || !session.join_otp_required) return false;
+  if (!isContactJoinType(session.join_type)) return false;
+  if (session.join_type === "name_mobile" && !isMobileOtpEnabled()) return false;
+  return true;
+}
+
 function resolveSessionJoinChannel(joinType, channel) {
   if (joinType === "name_email") return "email";
-  if (joinType === "name_mobile") return "mobile";
+  if (joinType === "name_mobile") {
+    if (!isMobileOtpEnabled()) {
+      const error = new Error("Mobile verification codes are not available for this session");
+      error.statusCode = 400;
+      throw error;
+    }
+    return "mobile";
+  }
   if (joinType === "name_email_mobile") {
+    if (!isMobileOtpEnabled()) return "email";
     const normalized = String(channel || "").trim().toLowerCase();
     if (normalized !== "email" && normalized !== "mobile") {
       const error = new Error("Choose email or mobile to receive your verification code");
@@ -688,7 +715,7 @@ async function getSessionForJoinOtp(code) {
     error.statusCode = 404;
     throw error;
   }
-  if (!isContactJoinType(session.join_type) || !session.join_otp_required) {
+  if (!isSessionJoinOtpRequired(session)) {
     const error = new Error("This session does not require a verification code");
     error.statusCode = 400;
     throw error;
@@ -861,6 +888,7 @@ module.exports = {
   listAdminActionOtpEmails,
   normalizeEmail,
   isContactJoinType,
+  isSessionJoinOtpRequired,
   supportsParticipantSessionState,
   assertSessionJoinIdentityFields,
   sendSessionJoinOtp,

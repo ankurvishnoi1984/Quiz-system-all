@@ -628,6 +628,8 @@ function ParticipantSessionPage({
 
   const joinRequirement = session?.join_type || 'name'
   const sessionJoinOtpRequired = Boolean(session?.join_otp_required)
+  // Server env MOBILE_OTP_ENABLED=false => join codes are always sent to email.
+  const mobileOtpEnabled = session?.mobile_otp_enabled !== false
   const contactJoinTypes = useMemo(
     () => new Set(['name_email', 'name_mobile', 'name_email_mobile']),
     [],
@@ -2888,7 +2890,9 @@ function ParticipantSessionPage({
             ? 'mobile'
             : joinRequirement === 'name_email'
               ? 'email'
-              : otpChannel
+              : mobileOtpEnabled
+                ? otpChannel
+                : 'email'
         if (!otpSent) {
           abortJoin('Send a verification code first')
           return
@@ -3052,7 +3056,9 @@ function ParticipantSessionPage({
           ? 'mobile'
           : joinRequirement === 'name_email'
             ? 'email'
-            : otpChannel
+            : mobileOtpEnabled
+              ? otpChannel
+              : 'email'
 
       setOtpBusy(true)
       await sendSessionJoinOtpApi(effectiveSessionCode, {
@@ -3298,6 +3304,7 @@ function ParticipantSessionPage({
         onMobileChange={setMobile}
         otpEnabled={needsContactOtp}
         otpChannel={otpChannel}
+        mobileOtpEnabled={mobileOtpEnabled}
         onOtpChannelChange={setOtpChannel}
         otpCode={otpCode}
         onOtpCodeChange={setOtpCode}

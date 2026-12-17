@@ -121,6 +121,7 @@ export async function fetchAuthFeaturesApi() {
     response?.data || {
       payment_otp_enabled: true,
       login_otp_enabled: true,
+      mobile_otp_enabled: false,
       google_auth_enabled: false,
     }
   )
@@ -131,7 +132,7 @@ export async function sendPaymentOtpApi({ email, fullName, mobile }) {
     method: 'POST',
     body: JSON.stringify({
       email,
-      mobile,
+      ...(mobile ? { mobile } : {}),
       purpose: 'payment',
       full_name: fullName,
     }),
@@ -143,10 +144,10 @@ export async function verifyPaymentOtpApi({ email, mobile, emailCode, mobileCode
     method: 'POST',
     body: JSON.stringify({
       email,
-      mobile,
+      ...(mobile ? { mobile } : {}),
       purpose: 'payment',
       email_code: emailCode,
-      mobile_code: mobileCode,
+      ...(mobileCode ? { mobile_code: mobileCode } : {}),
     }),
   })
   return response?.data

@@ -38,6 +38,8 @@ const {
   resolveSessionLeaderboardScope
 } = require("../services/response.service");
 const { resolveLeaderboardTopN } = require("../utils/leaderboardTopN");
+const { isSessionJoinOtpRequired } = require("../services/otp.service");
+const { isMobileOtpEnabled } = require("../config/auth-features");
 const { logCaughtError, logEvent } = require("../services/error-log.service");
 const { participantEventsTotal } = require("../config/metrics");
 const {
@@ -438,7 +440,8 @@ async function lookupByCode(req, res) {
           scheduled_time: session.scheduled_time || null,
           department: session.department,
           join_type: session.join_type,
-          join_otp_required: Boolean(session.join_otp_required),
+          join_otp_required: isSessionJoinOtpRequired(session),
+          mobile_otp_enabled: isMobileOtpEnabled(),
           customer_match_enabled: Boolean(session.customer_match_enabled),
           logo_url: session.logo_url || null,
           session_logo_placement: session.session_logo_placement || "both",

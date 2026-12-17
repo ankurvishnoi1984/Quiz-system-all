@@ -1,3 +1,5 @@
+const { isMobileOtpEnabled } = require("../config/auth-features");
+
 const VALID_ROLES = [
   "super_admin",
   "client_admin",
@@ -92,9 +94,11 @@ function validateSignupPayload(payload) {
     errors.push("email is required");
   }
 
+  // Mobile is required only when SMS OTP verification is on (MOBILE_OTP_ENABLED=true).
   const mobile = payload?.mobile_number || payload?.mobile;
-  if (!mobile || typeof mobile !== "string" || !String(mobile).trim()) {
-    errors.push("mobile_number is required");
+  const mobileProvided = typeof mobile === "string" && String(mobile).trim() !== "";
+  if (!mobileProvided) {
+    if (isMobileOtpEnabled()) errors.push("mobile_number is required");
   } else if (!isValidSignupMobile(mobile)) {
     errors.push("mobile_number must be a valid 10-digit Indian mobile number");
   }
@@ -175,7 +179,7 @@ function validateSendOtpPayload(payload) {
   } else if (!payload?.email || typeof payload.email !== "string" || !payload.email.trim()) {
     errors.push("email is required");
   }
-  if (purpose === "payment") {
+  if (purpose === "payment" && isMobileOtpEnabled()) {
     const mobile = payload?.mobile || payload?.mobile_number;
     if (!mobile || typeof mobile !== "string" || !String(mobile).trim()) {
       errors.push("mobile is required for payment verification");
@@ -200,19 +204,21 @@ function validateVerifyOtpPayload(payload) {
   }
 
   if (purpose === "payment") {
-    const mobile = payload?.mobile || payload?.mobile_number;
-    if (!mobile || typeof mobile !== "string" || !String(mobile).trim()) {
-      errors.push("mobile is required for payment verification");
-    } else if (!isValidSignupMobile(mobile)) {
-      errors.push("mobile must be a valid 10-digit Indian mobile number");
-    }
     const emailCode = String(payload?.email_code || payload?.code || "").trim();
     if (!/^\d{6}$/.test(emailCode)) {
       errors.push("email_code must be a 6-digit number");
     }
-    const mobileCode = String(payload?.mobile_code || "").trim();
-    if (!/^\d{6}$/.test(mobileCode)) {
-      errors.push("mobile_code must be a 6-digit number");
+    if (isMobileOtpEnabled()) {
+      const mobile = payload?.mobile || payload?.mobile_number;
+      if (!mobile || typeof mobile !== "string" || !String(mobile).trim()) {
+        errors.push("mobile is required for payment verification");
+      } else if (!isValidSignupMobile(mobile)) {
+        errors.push("mobile must be a valid 10-digit Indian mobile number");
+      }
+      const mobileCode = String(payload?.mobile_code || "").trim();
+      if (!/^\d{6}$/.test(mobileCode)) {
+        errors.push("mobile_code must be a 6-digit number");
+      }
     }
   } else {
     const code = String(payload?.code || "").trim();
