@@ -68,6 +68,7 @@ const {
 } = require("./participant.service");
 const {
   isContactJoinType,
+  isSessionJoinOtpRequired,
   assertSessionJoinIdentityFields,
   assertSessionJoinOtpToken
 } = require("./otp.service");
@@ -1558,7 +1559,7 @@ async function joinSession({ code, payload, ipAddress = null }) {
       email: identity.email,
       mobile: identity.mobile
     });
-    if (session.join_otp_required) {
+    if (isSessionJoinOtpRequired(session)) {
       assertSessionJoinOtpToken(joinPayload.otp_token, {
         sessionCode: session.session_code,
         nickname: identity.nickname,
@@ -1631,7 +1632,7 @@ async function joinSession({ code, payload, ipAddress = null }) {
   }
 
   const skipDeviceRejoin =
-    isContactJoinType(session.join_type) && Boolean(session.join_otp_required);
+    isContactJoinType(session.join_type) && isSessionJoinOtpRequired(session);
 
   if (
     !skipDeviceRejoin &&

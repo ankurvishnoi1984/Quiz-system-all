@@ -1,5 +1,6 @@
 const env = require("../config/env");
 const { mobileForSmsApi } = require("../utils/phone");
+const { isMobileOtpEnabled } = require("../config/auth-features");
 
 /**
  * Flash49 (or compatible) SMS gateway — same pattern as the other HV project.
@@ -7,7 +8,8 @@ const { mobileForSmsApi } = require("../utils/phone");
  * Env:
  *   SMS_URL            GET URL with {0}=to and {1}=message
  *   SMS_MSG_TEMPLATE   Message body with {0}=otp (alias: SMS_MSG)
- *   SMS_OTP_ENABLED    optional kill-switch (false/0/off)
+ *   MOBILE_OTP_ENABLED master switch (default false = email OTP only, no SMS)
+ *   SMS_OTP_ENABLED    optional extra kill-switch (false/0/off)
  */
 const DEFAULT_SMS_URL =
   "https://api.flash49.com/fe/api/v1/send?username=hsplotp.trans&password=Jkrnk&unicode=false&from=HVSOPL&to={0}&text={1}&dltContentId=1107172983543962142";
@@ -33,6 +35,8 @@ function buildSmsUrl(mobile, message) {
 }
 
 function isSmsEnabled() {
+  // Global guard: OTP SMS is never sent unless MOBILE_OTP_ENABLED=true.
+  if (!isMobileOtpEnabled()) return false;
   if (process.env.SMS_OTP_ENABLED != null && String(process.env.SMS_OTP_ENABLED).trim() !== "") {
     const raw = String(process.env.SMS_OTP_ENABLED).trim().toLowerCase();
     if (["0", "false", "off", "no", "disabled"].includes(raw)) return false;
@@ -54,7 +58,7 @@ async function sendOtpSms({ mobile, code }) {
   }
 
   if (!isSmsEnabled()) {
-    console.warn("[sms] SMS_OTP_ENABLED is off — skipping SMS send");
+    console.warn("[sms] MOBILE_OTP_ENABLED / SMS_OTP_ENABLED is off — skipping SMS send");
     if (process.env.NODE_ENV !== "production") {
       console.log(`[sms] DEV OTP for ${to}: ${code}`);
     }

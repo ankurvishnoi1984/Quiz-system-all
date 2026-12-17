@@ -98,6 +98,7 @@ function RegisterPage() {
   })
 
   const paymentOtpEnabled = featuresQuery.data?.payment_otp_enabled !== false
+  const mobileOtpEnabled = featuresQuery.data?.mobile_otp_enabled === true
   const googleEnabled =
     featuresQuery.data?.google_auth_enabled === true && isFirebaseConfigured()
   const plans = plansQuery.data || []
@@ -137,7 +138,7 @@ function RegisterPage() {
         companyName,
         termsAccepted,
       },
-      { requirePassword: !googleIdentityLocked },
+      { requirePassword: !googleIdentityLocked, requireMobile: mobileOtpEnabled },
     )
     setFieldErrors(errors)
     return !hasValidationErrors(errors)
@@ -209,8 +210,12 @@ function RegisterPage() {
     setSubmitError('')
     const emailCode = emailOtpCode.trim()
     const mobileCode = mobileOtpCode.trim()
-    if (!/^\d{6}$/.test(emailCode) || !/^\d{6}$/.test(mobileCode)) {
-      setSubmitError('Enter the 6-digit codes from your email and mobile.')
+    if (!/^\d{6}$/.test(emailCode) || (mobileOtpEnabled && !/^\d{6}$/.test(mobileCode))) {
+      setSubmitError(
+        mobileOtpEnabled
+          ? 'Enter the 6-digit codes from your email and mobile.'
+          : 'Enter the 6-digit code from your email.',
+      )
       return
     }
 
@@ -220,7 +225,7 @@ function RegisterPage() {
         email: email.trim(),
         mobile: mobile.trim(),
         emailCode,
-        mobileCode,
+        mobileCode: mobileOtpEnabled ? mobileCode : undefined,
       })
       setOtpToken(verified?.otp_token || '')
       setStep('payment')
@@ -259,7 +264,7 @@ function RegisterPage() {
         full_name: fullName.trim(),
         company_name: companyName.trim() || undefined,
         email: email.trim(),
-        mobile_number: mobile.trim(),
+        ...(mobile.trim() ? { mobile_number: mobile.trim() } : {}),
         ...(googleIdentityLocked
           ? { firebase_id_token: firebaseIdToken }
           : { password }),
@@ -281,16 +286,22 @@ function RegisterPage() {
     step === 'register'
       ? 'Create your host account'
       : step === 'otp'
-        ? 'Verify email & mobile'
+        ? mobileOtpEnabled
+          ? 'Verify email & mobile'
+          : 'Verify your email'
         : step === 'payment'
           ? 'Complete payment'
           : 'Confirm your plan'
 
   const stepSubtitle =
     step === 'register'
-      ? 'Register on this website, verify your email and mobile, pay for your plan, then continue in the host admin portal.'
+      ? mobileOtpEnabled
+        ? 'Register on this website, verify your email and mobile, pay for your plan, then continue in the host admin portal.'
+        : 'Register on this website, verify your email, pay for your plan, then continue in the host admin portal.'
       : step === 'otp'
-        ? `We sent 6-digit codes to ${email.trim()} and ${mobile.trim()}. Enter both to continue to payment.`
+        ? mobileOtpEnabled
+          ? `We sent 6-digit codes to ${email.trim()} and ${mobile.trim()}. Enter both to continue to payment.`
+          : `We sent a 6-digit code to ${email.trim()}. Enter it to continue to payment.`
         : step === 'payment'
           ? 'Use demo card or UPI checkout. Your account is created only after payment succeeds.'
           : 'Review your details before payment.'
@@ -331,8 +342,9 @@ function RegisterPage() {
                   </button>
                   {googleIdentityLocked ? (
                     <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-                      Google identity linked for <strong>{email}</strong>. Mobile, plan, and payment
-                      are still required.{' '}
+                      Google identity linked for <strong>{email}</strong>.{' '}
+                      {mobileOtpEnabled ? 'Mobile, plan, and payment' : 'Plan and payment'} are still
+                      required.{' '}
                       <button
                         type="button"
                         onClick={clearGoogleIdentity}
@@ -437,7 +449,8 @@ function RegisterPage() {
 
               <div className="space-y-1.5">
                 <label htmlFor="mobile" className="text-sm font-medium text-slate-700">
-                  Mobile number *
+                  Mobile number{' '}
+                  {mobileOtpEnabled ? '*' : <span className="font-normal text-slate-500">(optional)</span>}
                 </label>
                 <input
                   id="mobile"
@@ -452,7 +465,7 @@ function RegisterPage() {
                   onBlur={() =>
                     setFieldErrors((current) => ({
                       ...current,
-                      mobile: validateMobile(mobile),
+                      mobile: validateMobile(mobile, { required: mobileOtpEnabled }),
                     }))
                   }
                   className={fieldInputClass(fieldErrors.mobile)}
@@ -649,23 +662,25 @@ function RegisterPage() {
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label htmlFor="mobileOtpCode" className="text-sm font-medium text-slate-700">
-                  Mobile verification code *
-                </label>
-                <input
-                  id="mobileOtpCode"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  value={mobileOtpCode}
-                  onChange={(event) => setMobileOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className="input-modern tracking-[0.35em]"
-                  placeholder="••••••"
-                  required
-                />
-              </div>
+              {mobileOtpEnabled ? (
+                <div className="space-y-1.5">
+                  <label htmlFor="mobileOtpCode" className="text-sm font-medium text-slate-700">
+                    Mobile verification code *
+                  </label>
+                  <input
+                    id="mobileOtpCode"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    maxLength={6}
+                    value={mobileOtpCode}
+                    onChange={(event) => setMobileOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                    className="input-modern tracking-[0.35em]"
+                    placeholder="••••••"
+                    required
+                  />
+                </div>
+              ) : null}
 
               {submitError ? (
                 <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
@@ -703,7 +718,7 @@ function RegisterPage() {
                   className="font-medium text-navy-800 hover:text-navy-950 disabled:opacity-60"
                   onClick={handleResendOtp}
                 >
-                  {otpSending ? 'Sending…' : 'Resend codes'}
+                  {otpSending ? 'Sending…' : mobileOtpEnabled ? 'Resend codes' : 'Resend code'}
                 </button>
               </div>
             </form>

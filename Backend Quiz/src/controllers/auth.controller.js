@@ -16,7 +16,7 @@ const {
 const { resendOwnTeamVerification } = require("../services/team.service");
 const { applyPlanRenewal } = require("../services/payment.service");
 const { sendOtp, verifyOtp, PURPOSES, verifyLoginChallengeToken, sendAdminActionOtp, verifyAdminActionOtp } = require("../services/otp.service");
-const { getAuthFeatureFlags } = require("../config/auth-features");
+const { getAuthFeatureFlags, isMobileOtpEnabled } = require("../config/auth-features");
 const {
   validateLoginPayload,
   validateRegisterPayload,
@@ -173,7 +173,9 @@ async function verifyOtpHandler(req, res) {
     return successResponse(
       res,
       result,
-      purpose === PURPOSES.PAYMENT ? "Email and mobile verified" : "Email verified",
+      purpose === PURPOSES.PAYMENT && isMobileOtpEnabled()
+        ? "Email and mobile verified"
+        : "Email verified",
       200
     );
   } catch (err) {
