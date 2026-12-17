@@ -499,6 +499,17 @@
     background-attachment: scroll;
   }
 
+  /* Podium screens drop the theme page background (pattern/image/orbs); stage keeps its own look. */
+  .participant-session-bg.participant-session-bg--plain {
+    background-color: #ffffff !important;
+    background-image: none !important;
+  }
+
+  .participant-session-bg.participant-session-bg--plain::before,
+  .participant-session-bg.participant-session-bg--plain::after {
+    display: none !important;
+  }
+
   .present-mode .participant-topbar {
     background-size: cover;
     background-position: center;

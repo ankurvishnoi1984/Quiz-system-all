@@ -4,15 +4,21 @@ import { buildParticipantThemeStyle } from '../../utils/participantTheme'
 import { resolvePresentTheme } from '../../utils/presentTheme'
 import { HeaderQuizTimer } from '../participant-session/components/HeaderQuizTimer'
 
-export function PresentShell({ children, footer, embed = false, session = null }) {
+export function PresentShell({
+  children,
+  footer,
+  embed = false,
+  session = null,
+  plainBackground = false,
+}) {
   const { themeId, customColors } = resolvePresentTheme(session)
   const themeStyle = buildParticipantThemeStyle(themeId, customColors)
 
   return (
     <div
       className={`present-mode participant-session-bg relative flex flex-col overflow-hidden text-navy-900 ${
-        embed ? 'h-dvh' : 'min-h-dvh'
-      }`}
+        plainBackground ? 'participant-session-bg--plain' : ''
+      } ${embed ? 'h-dvh' : 'min-h-dvh'}`}
       data-participant-theme={themeId}
       style={themeStyle}
     >

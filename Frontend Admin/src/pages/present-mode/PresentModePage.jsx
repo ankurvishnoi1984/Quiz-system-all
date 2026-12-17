@@ -1231,6 +1231,7 @@ function PresentModePage({
     <PresentShell
       embed={embed}
       session={session}
+      plainBackground={!isViewWaiting && currentSlide?.type === 'podium'}
       footer={
         embed ? null : (
         <footer className="relative z-20 flex shrink-0 flex-col gap-3 border-t border-blue-200/50 bg-white/60 px-[clamp(1rem,3vw,3rem)] py-4 backdrop-blur-sm">

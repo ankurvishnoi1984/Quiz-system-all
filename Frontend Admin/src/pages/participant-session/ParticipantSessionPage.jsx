@@ -3405,6 +3405,8 @@ function ParticipantSessionPage({
   return (
     <main
       className={`participant-session-bg ${
+        showParticipantPodium ? 'participant-session-bg--plain' : ''
+      } ${
         zoomBrandTheme ? 'zoom-hv-session' : ''
       } ${
         showParticipantPodium
